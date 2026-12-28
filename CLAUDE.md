@@ -1,3 +1,7 @@
+## Project knowledge
+
+Before changing the driver, testing in Hatari, building or releasing, read `project/reference/_INDEX.md` and open the documents it names for the task. `project/lessons.md` holds single lessons.
+
 ## Workflow Pipeline
 
 Cue words: **thought**, **backlog**, **promote**, **spar**, **reject this**, **active**, **completed**, **scrap**, `project/workflow/...`, `_MAP.md`, `_DEPS.md`.
