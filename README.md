@@ -159,7 +159,13 @@ hidden one, pixel by pixel.
 
 ## Licence and thanks
 
-EmuTOS is free software under the GNU General Public License, version 2 or later. The patch in `emutos/patches/` is under
-the same licence ([text](emutos/COPYING)), and so is the font in `poc/grey4/`, which comes from EmuTOS.
+EmuGrey is free software under the [GNU General Public License](LICENSE), version 2 or, at your option, any later
+version. There is no warranty. EmuTOS, which it is based on, has the same licence.
+
+If you pass on a program or ROM built from this, you must also offer the matching source: this repository and the
+EmuTOS 1.4 source.
+
+Exception: the workflow files (`bin/`, `.claude/`, `project/workflow/README.md`) come from
+[workflow-pipeline](https://github.com/udoschneider/workflow-pipeline), Copyright (c) 2026 Udo Schneider, under its MIT licence.
 
 Thanks to the EmuTOS team, to Vincent Rivière for the cross compiler, and to the authors of Hatari.
