@@ -11,6 +11,10 @@ every file back to compare. `files/` and `out/` are not in git: the programs bel
 | KANDINSK | Kandinsky 2.51, English, unregistered, with fonts and drawings |
 | GREYTEST | GREY4, SCROLL4 |
 | PICTURES | `TEST.GIF`, 256 greys |
+| 1STGUIDE, `1STGUIDE.ACC` | 1stGuide as desk accessory, and the test picture `GREY4.IMG` |
+| CPX, `XCONTROL.ACC`, `COPS.ACC`, `CONTROL.INF` | control panels with Atari's standard modules; they switch the blitter and 16 MHz |
+| SYSINFO, GEMBENCH, GB6 | system information and speed tests |
+| MEGASTE | switch a Mega STE to 16 or 8 MHz |
 | OTHER | EmuTOS with English keyboard, EmuTOS licence |
 
 Hatari: `hatari --machine ste --memsize 4 --monitor mono --tos <rom> --acsi 0=out/greyhd.img`
