@@ -1,0 +1,1586 @@
+diff --git a/Makefile b/Makefile
+index 5dd1b5a..b85c188 100644
+--- a/Makefile
++++ b/Makefile
+@@ -307,7 +307,8 @@ bios_src +=  memory.S processor.S vectors.S aciavecs.S bios.c xbios.c acsi.c \
+              lisa.c lisa2.S \
+              delay.c delayasm.S sd.c memory2.c bootparams.c scsi.c nova.c \
+              dsp.c dsp2.S \
+-             scsidriv.c
++             scsidriv.c \
++             greyscr.c greymrg.S
+ 
+ ifeq (1,$(COLDFIRE))
+   bios_src += coldfire.c coldfire2.S spi_cf.c
+diff --git a/bios/conout.c b/bios/conout.c
+index a0ef907..3ba2f30 100644
+--- a/bios/conout.c
++++ b/bios/conout.c
+@@ -23,6 +23,7 @@
+ #include "sound.h"              /* for bell() */
+ #include "string.h"
+ #include "conout.h"
++#include "greyscr.h"
+ #include "../vdi/vdi_defs.h"    /* for phys_work stuff */
+ 
+ #define PLANE_OFFSET    2       /* interleaved planes */
+@@ -281,7 +282,7 @@ static void cell_xfer(UBYTE *src, UBYTE *dst)
+ 
+ 
+ /*
+- * neg_cell - negates
++ * invert_only - negates
+  *
+  * This routine negates the contents of an arbitrarily-tall byte-wide cell
+  * composed of 1 to 8 Atari-style bit-planes, or of Falcon-style 16-bit
+@@ -294,7 +295,7 @@ static void cell_xfer(UBYTE *src, UBYTE *dst)
+  *  cell    points to destination (1st plane, top of block)
+  */
+ 
+-static void neg_cell(UBYTE *cell)
++static void invert_only(UBYTE *cell)
+ {
+     int plane, len;
+     int cell_len = v_cel_ht;
+@@ -331,6 +332,16 @@ static void neg_cell(UBYTE *cell)
+ }
+ 
+ 
++/*
++ * neg_cell - negates, and shows the change on a grey screen
++ */
++static void neg_cell(UBYTE *cell)
++{
++    invert_only(cell);
++    grey_update_addr(cell, 16, v_cel_ht);
++}
++
++
+ 
+ /*
+  * next_cell - Return the next cell address.
+@@ -504,6 +515,7 @@ void ascii_out(int ch)
+         UWORD y = v_cur_cy;
+ 
+         /* perform cell carriage return. */
++        grey_update_addr(dst, 16, v_cel_ht);
+         cell = v_bas_ad + (ULONG)v_cel_wr * y;
+         v_cur_cx = 0;                   /* set X to first cell in line */
+ 
+@@ -516,11 +528,12 @@ void ascii_out(int ch)
+             scroll_up(0);               /* scroll from top of screen */
+         }
+         v_cur_ad = cell;                /* update cursor address */
++        dst = cell;                     /* here only the cursor is left to show */
+     }
+ 
+     /* if visible */
+     if (visible) {
+-        neg_cell(v_cur_ad);             /* display cursor. */
++        invert_only(v_cur_ad);          /* display cursor. */
+         v_stat_0 |= M_CSTATE;           /* set state flag (cursor on). */
+         v_stat_0 |= M_CVIS;             /* end of critical section. */
+ 
+@@ -529,6 +542,9 @@ void ascii_out(int ch)
+             v_cur_tim = v_period;       /* reset the timer. */
+         }
+     }
++
++    /* show character and cursor together; they may be in adjacent words */
++    grey_update_addr(dst, (visible && !IS_ODD(v_cur_cx)) ? 32 : 16, v_cel_ht);
+ }
+ 
+ 
+@@ -681,6 +697,8 @@ void blank_out(int topx, int topy, int botx, int boty)
+             addr += offs;       /* skip non-region area with stride advance */
+         }
+     }
++
++    grey_update(topx*8, topy*v_cel_ht, botx*8+7, (boty+1)*v_cel_ht-1);
+ }
+ 
+ 
+@@ -722,6 +740,9 @@ void scroll_up(UWORD top_line)
+ 
+     /* exit thru blank out, bottom line cell address y to top/left cell */
+     blank_out(0, v_cel_my , v_cel_mx, v_cel_my);
++
++    /* blank_out() has done the last line */
++    grey_update(0, top_line*v_cel_ht, V_REZ_HZ-1, v_cel_my*v_cel_ht-1);
+ }
+ 
+ 
+@@ -749,4 +770,7 @@ void scroll_down(UWORD start_line)
+ 
+     /* exit thru blank out */
+     blank_out(0, start_line , v_cel_mx, start_line);
++
++    /* blank_out() has done the first line */
++    grey_update(0, (start_line+1)*v_cel_ht, V_REZ_HZ-1, V_REZ_VT-1);
+ }
+diff --git a/bios/greymrg.S b/bios/greymrg.S
+new file mode 100644
+index 0000000..d99598e
+--- /dev/null
++++ b/bios/greymrg.S
+@@ -0,0 +1,188 @@
++/*
++ * greymrg.S - build the three visible screens of the grey mode
++ *
++ * Copyright (C) 2026 The EmuTOS development team
++ *
++ * This file is distributed under the GPL, version 2 or at your
++ * option any later version.  See doc/license.txt for details.
++ */
++
++#include "asmdefs.h"
++
++#if CONF_WITH_GREY_SCREEN
++
++#define MASTER_LINE     160
++#define SCREEN_LINE     80
++#define SCREEN_SIZE     32000
++#define TABLE_LINE      240             // 40 words with 3 masks each
++
++        .globl  _grey_merge
++        .globl  _grey_merge_table
++
++        .text
++
++/*
++ * one word: with A and B the planes of the hidden screen and M the mask of
++ * a visible screen, that screen gets (A & ~M) | (B & M)
++ */
++        .macro  word m0,m1,m2
++        move.w  (a0)+,d0                // A
++        move.w  (a0)+,d1                // B
++        eor.w   d0,d1
++        move.w  d1,d2
++        and.w   \m0,d2
++        eor.w   d0,d2
++        move.w  d2,(a1)+
++        move.w  d1,d2
++        and.w   \m1,d2
++        eor.w   d0,d2
++        move.w  d2,(a2)+
++        and.w   \m2,d1
++        eor.w   d0,d1
++        move.w  d1,(a3)+
++        .endm
++
++/*
++ * all lines, for a width of a multiple of 3 words plus \rest. the masks
++ * move on by one screen with each word and with each line
++ */
++        .macro  lines rest
++1:      move.w  a6,d3
++        jra     3f
++2:      word    d5,d7,d6
++        word    d6,d5,d7
++        word    d7,d6,d5
++3:      dbra    d3,2b
++        .if     \rest > 0
++        word    d5,d7,d6
++        .endif
++        .if     \rest > 1
++        word    d6,d5,d7
++        .endif
++        exg     d5,d6
++        exg     d6,d7
++        adda.w  a4,a0
++        adda.w  a5,a1
++        adda.w  a5,a2
++        adda.w  a5,a3
++        dbra    d4,1b
++        jra     done
++        .endm
++
++/*
++ * void grey_merge(const UBYTE *src, UBYTE *dst, WORD cols, WORD rows,
++ *                 const UWORD *masks)
++ *
++ * src and dst are the addresses in the hidden and the first visible screen,
++ * cols is the width in words, masks points to the masks of the three
++ * screens for the first word
++ */
++_grey_merge:
++        movem.l d2-d7/a2-a6,-(sp)       // 44 bytes
++        movem.l 48(sp),a0-a1
++        movem.w 56(sp),d0/d4            // cols, rows
++        move.l  60(sp),a2
++        move.w  (a2)+,d5                // screen 0
++        move.w  (a2)+,d7                // screen 1
++        move.w  (a2),d6                 // screen 2
++        lea     SCREEN_SIZE(a1),a2
++        lea     SCREEN_SIZE(a2),a3
++
++        move.w  d0,d1
++        add.w   d1,d1
++        move.w  #SCREEN_LINE,a5
++        suba.w  d1,a5                   // to the next line, visible
++        add.w   d1,d1
++        move.w  #MASTER_LINE,a4
++        suba.w  d1,a4                   // to the next line, hidden
++
++        subq.w  #1,d4
++        ext.l   d0
++        divu    #3,d0
++        move.w  d0,a6                   // number of 3-word groups
++        swap    d0
++        tst.w   d0
++        jeq     rest0
++        subq.w  #1,d0
++        jeq     rest1
++        lines   2
++rest1:  lines   1
++rest0:  lines   0
++
++done:   movem.l (sp)+,d2-d7/a2-a6
++        rts
++
++/*
++ * one word, with the masks of the three screens from a table
++ */
++        .macro  tabword
++        move.w  (a0)+,d0                // A
++        move.w  (a0)+,d1                // B
++        eor.w   d0,d1
++        move.w  d1,d2
++        and.w   (a4)+,d2
++        eor.w   d0,d2
++        move.w  d2,(a1)+
++        move.w  d1,d2
++        and.w   (a4)+,d2
++        eor.w   d0,d2
++        move.w  d2,(a2)+
++        and.w   (a4)+,d1
++        eor.w   d0,d1
++        move.w  d1,(a3)+
++        .endm
++
++/*
++ * void grey_merge_table(const UBYTE *src, UBYTE *dst, WORD cols, WORD rows,
++ *                       const UWORD *masks)
++ *
++ * like grey_merge(), but masks points into the table, which must have
++ * enough lines
++ */
++_grey_merge_table:
++        movem.l d2-d7/a2-a6,-(sp)       // 44 bytes
++        movem.l 48(sp),a0-a1
++        movem.w 56(sp),d0/d4            // cols, rows
++        move.l  60(sp),a4
++        lea     SCREEN_SIZE(a1),a2
++        lea     SCREEN_SIZE(a2),a3
++
++        move.w  d0,d1
++        add.w   d1,d1
++        move.w  #SCREEN_LINE,d7
++        sub.w   d1,d7                   // to the next line, visible
++        add.w   d1,d1
++        move.w  #MASTER_LINE,a5
++        suba.w  d1,a5                   // to the next line, hidden
++        move.w  d0,d1
++        mulu    #6,d1
++        neg.w   d1
++        add.w   #TABLE_LINE,d1
++        move.w  d1,a6                   // to the next line, table
++
++        move.w  d0,d5
++        lsr.w   #2,d5                   // number of 4-word groups
++        moveq   #3,d6
++        and.w   d0,d6                   // and the rest
++        subq.w  #1,d4
++tline:  move.w  d5,d3
++        jra     tgroup
++tnext:  tabword
++        tabword
++        tabword
++        tabword
++tgroup: dbra    d3,tnext
++        move.w  d6,d3
++        jra     trest
++tone:   tabword
++trest:  dbra    d3,tone
++        adda.w  a5,a0
++        adda.w  d7,a1
++        adda.w  d7,a2
++        adda.w  d7,a3
++        adda.w  a6,a4
++        dbra    d4,tline
++        movem.l (sp)+,d2-d7/a2-a6
++        rts
++
++#endif /* CONF_WITH_GREY_SCREEN */
+diff --git a/bios/greyscr.c b/bios/greyscr.c
+new file mode 100644
+index 0000000..c47f8c4
+--- /dev/null
++++ b/bios/greyscr.c
+@@ -0,0 +1,434 @@
++/*
++ * greyscr.c - four greys on the ST monochrome monitor
++ *
++ * Copyright (C) 2026 The EmuTOS development team
++ *
++ * This file is distributed under the GPL, version 2 or at your
++ * option any later version.  See doc/license.txt for details.
++ */
++
++/*
++ * The VDI and the console draw into a hidden screen of 640x400 with two
++ * planes. Three visible monochrome screens are built from it, and the VBL
++ * interrupt shows them in turn. A pixel is black in 0, 1, 2 or 3 of them:
++ *
++ *      pixel value     black in        looks
++ *           0          0 screens       white
++ *           2          1 screen        light grey
++ *           1          2 screens       dark grey
++ *           3          3 screens       black
++ *
++ * Which of the three screens differs depends on the position, so that
++ * neighbouring pixels do not flicker in step. There are three schemes:
++ *
++ *      GREY_DIAGONAL   (x+y) mod 3; this is the fastest
++ *      GREY_SPREAD     a table of 64x64 pixels, irregular but even
++ *      GREY_ZIGZAG     like GREY_DIAGONAL, but shifted irregularly per line
++ *
++ * Whoever changes the hidden screen must have the visible ones rebuilt:
++ *  . the VDI and Line-A mark the changed areas, which are rebuilt when the
++ *    call ends
++ *  . the console and the mouse pointer have their area rebuilt at once
++ * Nothing is done while v_bas_ad points elsewhere: then a program lets the
++ * VDI draw into its own memory.
++ */
++
++#include "emutos.h"
++
++#if CONF_WITH_GREY_SCREEN
++
++#include "asm.h"
++#include "biosext.h"
++#include "has.h"
++#include "intmath.h"
++#include "lineavars.h"
++#include "string.h"
++#include "tosvars.h"
++#include "greyscr.h"
++
++#define GREY_WIDTH      640
++#define GREY_HEIGHT     400
++#define MASTER_LINE     160             /* bytes per line, hidden screen */
++#define SCREEN_LINE     80              /* bytes per line, visible screen */
++#define MONO_OFFSET     32000           /* plain screen within the hidden one: */
++                                        /*  as far from phystop as usual */
++#define MASTER_SIZE     ((ULONG)MASTER_LINE*GREY_HEIGHT)
++#define SCREEN_SIZE     ((ULONG)SCREEN_LINE*GREY_HEIGHT)    /* multiple of 256 */
++
++/* masks for the schemes with a table: 3 per word, 40 words per line, 64 lines */
++#define TABLE_LINES     64
++#define TABLE_WORDS     (3*GREY_WIDTH/16)
++#define TABLE_SIZE      16384UL         /* rounded up to a multiple of 256 */
++
++#include "greytab.h"
++
++UWORD grey_possible;
++UWORD grey_mode;
++UWORD grey_scheme;
++UWORD grey_active;
++volatile UWORD grey_busy;
++UWORD grey_palette[16];
++UBYTE *grey_screen[3];                  /* used by the VBL interrupt */
++UWORD grey_phase;                       /* offset into grey_screen[], ditto */
++
++static UBYTE *master;
++static UWORD *table;
++
++/*
++ * areas marked as changed, in words and lines. several small ones are kept,
++ * because e.g. the frame around a window changes much less than its inside
++ */
++#define MAX_AREAS   8
++
++typedef struct {
++    WORD x1, y1, x2, y2;
++} AREA;
++
++static AREA area[MAX_AREAS];
++static WORD areas;                      /* number in use */
++
++/* place of a hidden mouse pointer that is still visible, see grey_hide() */
++#define HIDE_DELAY  2                   /* in frames */
++
++static const UWORD *hidden_addr;
++static WORD hidden_len;
++static volatile WORD hidden_delay;      /* 0 if there is none */
++
++/* masks[n] has the pixels with x mod 3 == n; repeated to allow any start */
++static const UWORD masks[5] = { 0x9249, 0x4924, 0x2492, 0x9249, 0x4924 };
++
++
++/*
++ * decide if we can offer the grey mode
++ */
++void grey_init_mode(void)
++{
++    grey_active = FALSE;
++    grey_possible = !HAS_VIDEL && !HAS_TT_SHIFTER && (get_monitor_type() == MON_MONO);
++    grey_mode = grey_possible;
++    grey_scheme = grey_mode ? GREY_DIAGONAL : GREY_OFF;
++}
++
++
++/*
++ * size of the visible screens and the table, which are placed below the
++ * hidden screen
++ */
++ULONG grey_extra_size(void)
++{
++    return 3 * SCREEN_SIZE + TABLE_SIZE;
++}
++
++
++/*
++ * set up the screens; returns the address of the hidden one
++ */
++UBYTE *grey_init_address(UBYTE *start)
++{
++    WORD i;
++
++    bzero(start, 3*SCREEN_SIZE+TABLE_SIZE+MASTER_SIZE);
++    for (i = 0; i < 3; i++, start += SCREEN_SIZE)
++        grey_screen[i] = start;
++    table = (UWORD *)start;
++    master = start + TABLE_SIZE;
++
++    areas = 0;
++    hidden_delay = 0;
++    grey_phase = 0;
++    grey_busy = 0;
++    grey_active = TRUE;
++
++    return master;
++}
++
++
++UBYTE *grey_master_address(void)
++{
++    return master;
++}
++
++
++/*
++ * build the table for GREY_SPREAD or GREY_ZIGZAG
++ */
++static void build_table(WORD scheme)
++{
++    UWORD *p = table;
++    UWORD m0, m1;
++    WORD y, col;
++
++    for (y = 0; y < TABLE_LINES; y++)
++    {
++        for (col = 0; col < GREY_WIDTH/16; col++)
++        {
++            if (scheme == GREY_SPREAD)
++            {
++                m0 = spread_table[y][col&3];
++                m1 = spread_table[y][(col&3)+4];
++            }
++            else
++            {
++                const UWORD *m = &masks[(GREY_WIDTH/16+2 - col - zigzag_shift[y]) % 3];
++
++                m0 = m[0];
++                m1 = m[1];
++            }
++            *p++ = m0;
++            *p++ = m1;
++            *p++ = ~(m0 | m1);
++        }
++    }
++}
++
++
++/*
++ * change the scheme, or switch the grey mode off
++ *
++ * returns the new screen address; the caller must set up the screen again
++ */
++UBYTE *grey_set_scheme(WORD scheme)
++{
++    grey_active = FALSE;
++    hidden_delay = 0;
++    areas = 0;
++    grey_scheme = scheme;
++
++    if (scheme == GREY_OFF)
++    {
++        grey_mode = FALSE;
++        return master + MONO_OFFSET;
++    }
++
++    if (scheme != GREY_DIAGONAL)
++        build_table(scheme);
++    grey_mode = TRUE;
++    grey_active = TRUE;
++
++    return master;
++}
++
++
++/*
++ * rebuild an area of the visible screens, given in words and lines
++ */
++static void rebuild(const AREA *a)
++{
++    WORD x = a->x1, y = a->y1;
++    WORD cols = a->x2 - x + 1, rows = a->y2 - y + 1;
++    const UBYTE *src = master + muls(y, MASTER_LINE) + x * 4;
++    UBYTE *dst = grey_screen[0] + muls(y, SCREEN_LINE) + x * 2;
++
++    grey_busy++;
++    if (grey_scheme == GREY_DIAGONAL)
++        grey_merge(src, dst, cols, rows, &masks[(3*GREY_HEIGHT - y - x) % 3]);
++    else
++    {
++        WORD line = y % TABLE_LINES, n;
++
++        /* the table repeats after TABLE_LINES */
++        for ( ; rows > 0; rows -= n, line = 0)
++        {
++            n = min(rows, TABLE_LINES - line);
++            grey_merge_table(src, dst, cols, n, table + line * TABLE_WORDS + x * 3);
++            src += muls(n, MASTER_LINE);
++            dst += muls(n, SCREEN_LINE);
++        }
++    }
++    grey_busy--;
++}
++
++
++/*
++ * convert pixels to words, and clip; returns FALSE if nothing is left
++ */
++static BOOL make_area(AREA *a, WORD x1, WORD y1, WORD x2, WORD y2)
++{
++    if (x1 < 0)
++        x1 = 0;
++    if (y1 < 0)
++        y1 = 0;
++    if (x2 >= GREY_WIDTH)
++        x2 = GREY_WIDTH - 1;
++    if (y2 >= GREY_HEIGHT)
++        y2 = GREY_HEIGHT - 1;
++    if ((x1 > x2) || (y1 > y2))
++        return FALSE;
++
++    a->x1 = x1 >> 4;
++    a->y1 = y1;
++    a->x2 = x2 >> 4;
++    a->y2 = y2;
++
++    return TRUE;
++}
++
++
++/*
++ * rebuild an area at once
++ */
++void grey_update(WORD x1, WORD y1, WORD x2, WORD y2)
++{
++    AREA a;
++
++    if (!grey_active || (v_bas_ad != master))
++        return;
++
++    if (make_area(&a, x1, y1, x2, y2))
++        rebuild(&a);
++}
++
++
++/*
++ * the same, for an area given by its address in the hidden screen
++ *
++ * this does not depend on v_bas_ad: the mouse pointer may be removed from
++ * the hidden screen while a program draws elsewhere
++ */
++void grey_update_addr(const void *addr, WORD width, WORD height)
++{
++    ULONG offset = (const UBYTE *)addr - master;
++    WORD x, y;
++    AREA a;
++
++    if (!grey_active || (offset >= MASTER_SIZE))
++        return;
++
++    y = divu(offset, MASTER_LINE);
++    x = ((WORD)(offset - muls(y, MASTER_LINE)) >> 2) << 4;
++    if (make_area(&a, x, y, x+width-1, y+height-1))
++        rebuild(&a);
++}
++
++
++/*
++ * the same, for the place where a mouse pointer or sprite is or was
++ */
++void grey_spot(const MCS *mcs)
++{
++    grey_update_addr(mcs->addr, 32, mcs->len);
++}
++
++
++/*
++ * the mouse pointer has been removed from the hidden screen
++ *
++ * programs often hide it for a very short time only, so it stays visible
++ * until it is shown again, but not longer than HIDE_DELAY frames
++ */
++void grey_hide(const MCS *mcs)
++{
++    hidden_delay = 0;                   /* keep the interrupt out */
++    hidden_addr = mcs->addr;
++    hidden_len = mcs->len;
++    hidden_delay = HIDE_DELAY;
++}
++
++
++/*
++ * the mouse pointer has been drawn into the hidden screen
++ */
++void grey_show(const MCS *mcs)
++{
++    WORD pending = hidden_delay;
++
++    hidden_delay = 0;
++    grey_spot(mcs);
++    if (pending && ((hidden_addr != mcs->addr) || (hidden_len != mcs->len)))
++        grey_update_addr(hidden_addr, 32, hidden_len);
++}
++
++
++/*
++ * called by the VBL interrupt in every frame, unless grey_busy is set
++ */
++void grey_hide_tick(void)
++{
++    if (hidden_delay && (--hidden_delay == 0))
++        grey_update_addr(hidden_addr, 32, hidden_len);
++}
++
++
++static WORD area_size(const AREA *a)
++{
++    return (a->x2 - a->x1 + 1) * (a->y2 - a->y1 + 1);   /* at most 16000 */
++}
++
++
++static void join_areas(AREA *to, const AREA *a, const AREA *b)
++{
++    to->x1 = min(a->x1, b->x1);
++    to->y1 = min(a->y1, b->y1);
++    to->x2 = max(a->x2, b->x2);
++    to->y2 = max(a->y2, b->y2);
++}
++
++
++/*
++ * remember that an area of the hidden screen has changed
++ */
++void grey_mark(WORD x1, WORD y1, WORD x2, WORD y2)
++{
++    AREA new, joined;
++    WORD i, growth, size, best = 0, best_growth = 0x7fff;
++
++    if (!grey_active || (v_bas_ad != master))
++        return;
++
++    if (!make_area(&new, min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2)))
++        return;
++    size = area_size(&new);
++
++    /* look for the area that fits best, the latest first */
++    for (i = areas - 1; i >= 0; i--)
++    {
++        join_areas(&joined, &area[i], &new);
++        growth = area_size(&joined) - area_size(&area[i]);
++        if (growth <= size)             /* costs nothing extra */
++        {
++            area[i] = joined;
++            return;
++        }
++        if (growth < best_growth)
++        {
++            best_growth = growth;
++            best = i;
++        }
++    }
++
++    if (areas < MAX_AREAS)
++        area[areas++] = new;
++    else
++    {
++        join_areas(&joined, &area[best], &new);
++        area[best] = joined;
++    }
++}
++
++
++/*
++ * the same, for the destination of a raster copy
++ */
++void grey_mark_form(const UWORD *form, WORD x1, WORD y1, WORD x2, WORD y2)
++{
++    ULONG offset = (const UBYTE *)form - master;
++
++    if (offset == 0)
++        grey_mark(x1, y1, x2, y2);
++    else if (offset < MASTER_SIZE)      /* somewhere inside: play it safe */
++        grey_mark(0, 0, GREY_WIDTH-1, GREY_HEIGHT-1);
++}
++
++
++/*
++ * rebuild what has been marked
++ */
++void grey_flush(void)
++{
++    const AREA *a;
++
++    for (a = area; areas > 0; areas--, a++)
++        rebuild(a);
++}
++
++#endif /* CONF_WITH_GREY_SCREEN */
+diff --git a/bios/greytab.h b/bios/greytab.h
+new file mode 100644
+index 0000000..843ada9
+--- /dev/null
++++ b/bios/greytab.h
+@@ -0,0 +1,84 @@
++/*
++ * greytab.h - patterns for the grey mode, written by mktables.py: do not edit
++ *
++ * Copyright (C) 2026 The EmuTOS development team
++ *
++ * This file is distributed under the GPL, version 2 or at your
++ * option any later version.  See doc/license.txt for details.
++ */
++
++/* 64x64 pixels: for each line 4 words for screen 0, then 4 for screen 1 */
++static const UWORD spread_table[TABLE_LINES][8] = {
++    { 0x2a8a, 0x2620, 0x8026, 0xcb49, 0x9161, 0x5083, 0x5489, 0x1420 },
++    { 0x9028, 0x90a9, 0x2a89, 0x0025, 0x2495, 0x2554, 0x4124, 0x249a },
++    { 0x4b45, 0x2d0a, 0x5260, 0x5694, 0x2408, 0x5221, 0x8c95, 0xa961 },
++    { 0x0090, 0xc261, 0x088d, 0x4042, 0x536b, 0x0894, 0x5222, 0x1619 },
++    { 0x34a6, 0x2814, 0xd4a2, 0x1b29, 0x8808, 0x968b, 0x0118, 0xe0c4 },
++    { 0x4281, 0x9592, 0x0294, 0xa4a4, 0x2554, 0x6020, 0x6c43, 0x0911 },
++    { 0x9a2a, 0x5245, 0x5452, 0x1912, 0x4081, 0x05aa, 0x8928, 0xa265 },
++    { 0x2488, 0x492a, 0x2102, 0x42a5, 0x0b54, 0x9404, 0x9255, 0x2c08 },
++    { 0x80a5, 0x1550, 0x9549, 0x5428, 0x6a12, 0xa2a9, 0x48a2, 0x8153 },
++    { 0x2a0a, 0x404b, 0x0022, 0x018a, 0x90c4, 0x9484, 0x2514, 0x5a24 },
++    { 0x4aa8, 0x9650, 0x5d54, 0xaa21, 0x9511, 0x2125, 0x82a9, 0x4494 },
++    { 0x3122, 0x48ab, 0x0002, 0x4648, 0x4255, 0x1550, 0x5905, 0x1095 },
++    { 0x8449, 0x9100, 0xb5a9, 0x1096, 0x1a84, 0x2a0d, 0x0252, 0x6a20 },
++    { 0x49a6, 0x265a, 0x8a14, 0x2a20, 0xa458, 0xd0a0, 0x50a2, 0x8595 },
++    { 0xa010, 0xc884, 0x20a2, 0xc296, 0x1242, 0x0529, 0x5548, 0x2848 },
++    { 0x0b2a, 0x1112, 0xa508, 0x2860, 0xa495, 0x6a45, 0x0825, 0x9712 },
++    { 0x9045, 0xa4e8, 0x514b, 0x0a8a, 0x49a0, 0x4912, 0xa290, 0xa054 },
++    { 0x4d28, 0x1212, 0x0620, 0xa016, 0x2216, 0x8844, 0x9856, 0x5741 },
++    { 0x108a, 0xa546, 0xa8ad, 0x2540, 0xc541, 0x52b9, 0x4300, 0x481a },
++    { 0xa225, 0x0890, 0x5220, 0x991d, 0x1498, 0x2202, 0x24db, 0x24a0 },
++    { 0x4948, 0x5415, 0x928a, 0x4080, 0x2222, 0x8968, 0x4824, 0x9345 },
++    { 0x0405, 0x0964, 0x2431, 0x3666, 0x59aa, 0x6201, 0x9348, 0x4819 },
++    { 0xaab1, 0x5294, 0x9284, 0xc088, 0x400a, 0x894a, 0x2c4b, 0x1542 },
++    { 0xa04d, 0x2a03, 0x545a, 0x1b12, 0x16a0, 0x14a8, 0x8120, 0xa0ad },
++    { 0x8d02, 0x48b8, 0x0122, 0x4064, 0x60ad, 0xa203, 0x5695, 0x0a10 },
++    { 0x9155, 0x4286, 0xd548, 0x5b14, 0x0a00, 0x1568, 0x2822, 0xa4c3 },
++    { 0x4ca8, 0x1520, 0x5035, 0x0091, 0x2157, 0xa812, 0x8548, 0x4a2c },
++    { 0x5225, 0x444a, 0x8d42, 0xae6a, 0x8900, 0x12a5, 0x5295, 0x1080 },
++    { 0x0989, 0x4905, 0x2514, 0x0801, 0xa452, 0xa050, 0x5020, 0xa356 },
++    { 0x4a2a, 0x12d0, 0x2841, 0x52d4, 0x9545, 0x4d0b, 0x05aa, 0x8c08 },
++    { 0x5142, 0xa82b, 0x45b4, 0x8215, 0x2028, 0x0244, 0xb20a, 0x3162 },
++    { 0x1228, 0x0a80, 0x9404, 0x6948, 0xcd83, 0x5552, 0x0150, 0x8415 },
++    { 0x254a, 0xd156, 0x4151, 0x8925, 0x1030, 0x2828, 0xacaa, 0x12c2 },
++    { 0x9920, 0x1610, 0x8a12, 0x2510, 0x428a, 0xc182, 0x2145, 0x482d },
++    { 0x42b5, 0xa065, 0x3144, 0x9445, 0x2442, 0x169a, 0x8c29, 0x2a90 },
++    { 0x2880, 0x2b0a, 0x8252, 0x42a4, 0x9529, 0x4020, 0x21ac, 0x894a },
++    { 0x422a, 0xc051, 0x3111, 0x2915, 0x0895, 0x1dae, 0xcc02, 0x4220 },
++    { 0x5481, 0x2b44, 0x5494, 0x9441, 0xab24, 0x4001, 0x0369, 0x299a },
++    { 0x1254, 0x4895, 0x8244, 0x612c, 0x80a9, 0x9568, 0x2812, 0x8a40 },
++    { 0xca21, 0x9148, 0x2952, 0x8ca1, 0x3504, 0x2402, 0xd4a5, 0x3156 },
++    { 0x08d4, 0x2ca2, 0xa444, 0x224a, 0x412a, 0x8354, 0x1312, 0x8911 },
++    { 0x2a12, 0xa21a, 0x9511, 0xa931, 0x9484, 0x5821, 0x4048, 0x54c4 },
++    { 0xa0c4, 0x4ca4, 0x2a54, 0x0904, 0x4b39, 0x0349, 0x54aa, 0xa25a },
++    { 0x0695, 0x1229, 0x4081, 0x2269, 0xb042, 0xa882, 0x0524, 0x9882 },
++    { 0xa841, 0x5092, 0x4d24, 0xa40a, 0x052c, 0x0a28, 0xb24a, 0x4b34 },
++    { 0x8314, 0x128c, 0x1049, 0x0ba0, 0x68a1, 0xa542, 0x8934, 0xa045 },
++    { 0xbc4a, 0xa460, 0x9554, 0xb04c, 0x0314, 0x4919, 0x2202, 0x0512 },
++    { 0x80a1, 0x2b05, 0x6004, 0x8aa2, 0x6a52, 0x1052, 0x15b2, 0x5154 },
++    { 0x5328, 0x48aa, 0x16c9, 0x652a, 0x8045, 0x9544, 0xc814, 0x8881 },
++    { 0x2412, 0x9250, 0xa40a, 0x1049, 0x1aa4, 0x4909, 0x12a1, 0x6314 },
++    { 0x89c8, 0xa642, 0x28a1, 0x4a8a, 0x6412, 0x10a5, 0x4554, 0x1464 },
++    { 0xb422, 0x109a, 0x875a, 0x0450, 0x02c4, 0xc520, 0x5005, 0xaa85 },
++    { 0x0149, 0x2d24, 0xa041, 0x718a, 0x5a14, 0x124a, 0x15b4, 0x8431 },
++    { 0x6a20, 0x804a, 0x1594, 0x8a24, 0x80d3, 0x5291, 0x4801, 0x214a },
++    { 0x88b6, 0x3492, 0xd061, 0x0489, 0x3508, 0x4a24, 0x2296, 0x5a20 },
++    { 0x2480, 0x8b60, 0x050d, 0x6a6a, 0x4125, 0x508a, 0xaa20, 0x8095 },
++    { 0x9536, 0xa406, 0xa8a0, 0x0400, 0x2a49, 0x0931, 0x0555, 0x2baa },
++    { 0x4081, 0x1949, 0x4215, 0xb2a6, 0x9548, 0x6284, 0x28a0, 0x4809 },
++    { 0x5454, 0x4522, 0x2a44, 0x4911, 0x2122, 0x8859, 0x9512, 0x82e4 },
++    { 0x2a91, 0x3454, 0x40a9, 0x8496, 0x954a, 0x8b02, 0x2a54, 0x3a08 },
++    { 0x5024, 0xc141, 0x2d12, 0x3461, 0x8440, 0x282a, 0x8241, 0x8192 },
++    { 0x068a, 0x122d, 0x5220, 0x4b0a, 0xa955, 0xa5d0, 0x294d, 0x2454 },
++    { 0xa029, 0x2522, 0x0096, 0x80a8, 0x5280, 0x5005, 0x5420, 0x2a04 },
++    { 0x4aa4, 0xc895, 0x5e88, 0x3414, 0x041a, 0x0568, 0x0152, 0xc1cb },
++};
++
++/* the diagonal pattern, with an irregular shift for each line */
++static const UBYTE zigzag_shift[TABLE_LINES] = {
++    0, 2, 1, 2, 1, 2, 0, 1, 2, 1, 0, 1, 0, 1, 2, 0,
++    1, 0, 2, 0, 2, 0, 1, 2, 1, 2, 0, 1, 2, 0, 1, 2,
++    0, 2, 1, 2, 0, 1, 2, 1, 0, 1, 0, 2, 0, 1, 0, 1,
++    0, 2, 0, 2, 0, 2, 1, 0, 2, 1, 2, 1, 0, 1, 2, 1,
++};
+diff --git a/bios/initinfo.c b/bios/initinfo.c
+index f03d666..44ad38c 100644
+--- a/bios/initinfo.c
++++ b/bios/initinfo.c
+@@ -38,6 +38,7 @@
+ #include "conout.h"
+ #include "../bdos/bdosstub.h"
+ #include "lineavars.h"
++#include "greyscr.h"
+ 
+ /* Screen width, in characters, as signed value */
+ #define SCREEN_WIDTH ((WORD)v_cel_mx + 1)
+@@ -239,6 +240,29 @@ static void cprint_devices(WORD dev)
+     pair_end();
+ }
+ 
++#if CONF_WITH_GREY_SCREEN
++/*
++ * display the choice of screen modes, with the current one highlighted
++ *
++ * this has no words to translate
++ */
++static void cprint_grey(void)
++{
++    static const char key[] = { GREY_OFF, GREY_DIAGONAL, GREY_SPREAD, GREY_ZIGZAG };
++    WORD i;
++
++    set_margin();
++    cprintf("Mono:");
++    for (i = 0; i < ARRAY_SIZE(key); i++)
++    {
++        if (i == 1)
++            cprintf("  4 Grey:");
++        cprintf((key[i] == grey_scheme) ? " \033p <%d> \033q" : "  <%d> ", key[i]);
++    }
++    cprintf("\r\n");
++}
++#endif
++
+ /*
+  * display a size in bytes with best multiple unit
+  */
+@@ -267,7 +291,7 @@ static void cprintf_bytesize(ULONG bytes)
+ WORD initinfo(ULONG *pshiftbits)
+ {
+     int screen_height = v_cel_my + 1;
+-    int initinfo_height = 19; /* Define ENABLE_KDEBUG to guess correct value */
++    int initinfo_height;
+     int top_margin;
+ #ifdef ENABLE_KDEBUG
+     int actual_initinfo_height;
+@@ -281,6 +305,11 @@ WORD initinfo(ULONG *pshiftbits)
+     LONG hdd_available = blkdev_avail(HARDDISK_BOOTDEV);
+     ULONG shiftbits;
+ 
++#if CONF_WITH_GREY_SCREEN
++redisplay:
++#endif
++    initinfo_height = 19;   /* Define ENABLE_KDEBUG to guess correct value */
++
+     /* clear startup message */
+     cprintf("\033E");
+ 
+@@ -297,6 +326,10 @@ WORD initinfo(ULONG *pshiftbits)
+ #endif
+     if (hdd_available)
+         initinfo_height += 1;
++#if CONF_WITH_GREY_SCREEN
++    if (grey_possible)
++        initinfo_height += 1;
++#endif
+ 
+     /* Center the initinfo screen vertically */
+     top_margin = (screen_height - initinfo_height) / 2;
+@@ -357,6 +390,10 @@ WORD initinfo(ULONG *pshiftbits)
+     display_message(_("Press key 'X' to boot from X:"));
+ #if WITH_CLI
+     display_message(_("Press <Esc> to run an early console"));
++#endif
++#if CONF_WITH_GREY_SCREEN
++    if (grey_possible)
++        cprint_grey();
+ #endif
+     cprintf("\r\n");
+ 
+@@ -425,6 +462,15 @@ WORD initinfo(ULONG *pshiftbits)
+             if (c == ESC_ASCII) {
+                 bootflags |= BOOTFLAG_EARLY_CLI;
+             } else
++#endif
++#if CONF_WITH_GREY_SCREEN
++            if (grey_possible && ((c == '0'+GREY_OFF) || (c == '0'+GREY_DIAGONAL)
++             || (c == '0'+GREY_SPREAD) || (c == '0'+GREY_ZIGZAG))) {
++                if (c - '0' == grey_scheme)
++                    continue;           /* already selected */
++                grey_select(c - '0');   /* clears the screen */
++                goto redisplay;
++            } else
+ #endif
+             {
+                 c -= 'A';
+diff --git a/bios/linea.S b/bios/linea.S
+index 752a10f..a0a9b11 100644
+--- a/bios/linea.S
++++ b/bios/linea.S
+@@ -42,6 +42,10 @@
+         .extern _cur_display
+         .extern _linea_raster
+         .extern _linea_fill
++#if CONF_WITH_GREY_SCREEN
++        .extern _grey_flush
++        .extern _grey_spot
++#endif
+ 
+ // ==== Definitions ==========================================================
+ 
+@@ -119,6 +123,11 @@ _int_linea:
+ #endif
+         jsr     (a1)
+ linea_dispatch_pc:
++#if CONF_WITH_GREY_SCREEN
++        movem.l d0-d1/a0-a1,-(sp)       // may be return values
++        jsr     _grey_flush
++        movem.l (sp)+,d0-d1/a0-a1
++#endif
+         rte
+ 
+ wrong_linea:
+@@ -171,6 +180,9 @@ hide_mouse:
+ undraw_sprite:
+         move.l  a2,-(sp)        /* save area ptr */
+         jsr     _cur_replace
++#if CONF_WITH_GREY_SCREEN
++        jsr     _grey_spot              // same argument
++#endif
+         addq.l  #4,sp
+         rts
+ 
+@@ -180,6 +192,11 @@ draw_sprite:
+         move.l  a2,-(sp)        /* save area ptr */
+         move.l  a0,-(sp)        /* new sprite */
+         jsr     _cur_display
++#if CONF_WITH_GREY_SCREEN
++        move.l  4(sp),-(sp)             // save area ptr
++        jsr     _grey_spot
++        addq.l  #4,sp
++#endif
+         lea     12(sp),sp
+         rts
+ 
+diff --git a/bios/screen.c b/bios/screen.c
+index 48e9cc8..a81a186 100644
+--- a/bios/screen.c
++++ b/bios/screen.c
+@@ -37,6 +37,7 @@
+ #include "amiga.h"
+ #include "lisa.h"
+ #include "nova.h"
++#include "greyscr.h"
+ 
+ void detect_monitor_change(void);
+ static void setphys(const UBYTE *addr);
+@@ -629,6 +630,10 @@ void screen_init_mode(void)
+ #endif
+ 
+     rez_was_hacked = FALSE; /* initial assumption */
++
++#if CONF_WITH_GREY_SCREEN
++    grey_init_mode();
++#endif
+ }
+ 
+ /* Initialize the video address (mode is already set) */
+@@ -646,6 +651,14 @@ void screen_init_address(void)
+     screen_start = balloc_stram(vram_size, TRUE);
+ #endif /* CONF_VRAM_ADDRESS */
+ 
++#if CONF_WITH_GREY_SCREEN
++    if (grey_mode) {
++        setphys(screen_start);      /* the first of the visible screens */
++        v_bas_ad = grey_init_address(screen_start);
++        return;
++    }
++#endif
++
+ #if CONF_WITH_VIDEL
+     video_ram_size = vram_size;     /* these are used by Srealloc() */
+     video_ram_addr = screen_start;
+@@ -667,6 +680,9 @@ void screen_init_address(void)
+ void set_rez_hacked(void)
+ {
+     rez_was_hacked = TRUE;
++#if CONF_WITH_GREY_SCREEN
++    grey_possible = grey_mode = grey_active = FALSE;
++#endif
+ 
+     set_screen_shift();     /* set shift amount for screen address calc */
+     vt52_init();            /* initialize the vt52 console */
+@@ -754,6 +770,11 @@ ULONG calc_vram_size(void)
+ 
+     vram_size = (ULONG)BYTES_LIN * V_REZ_VT;
+ 
++#if CONF_WITH_GREY_SCREEN
++    if (grey_mode)
++        vram_size += grey_extra_size();
++#endif
++
+     /* TT TOS allocates 256 bytes more than actually needed. */
+     if (HAS_TT_SHIFTER)
+         return vram_size + EXTRA_VRAM_SIZE;
+@@ -780,6 +801,11 @@ static void shifter_get_current_mode_info(UWORD *planes, UWORD *hz_rez, UWORD *v
+     *planes = vmode_table[vmode].planes;
+     *hz_rez = vmode_table[vmode].hz_rez;
+     *vt_rez = vmode_table[vmode].vt_rez;
++
++#if CONF_WITH_GREY_SCREEN
++    if (grey_mode && (vmode == ST_HIGH))
++        *planes = 2;
++#endif
+ }
+ 
+ static void atari_get_current_mode_info(UWORD *planes, UWORD *hz_rez, UWORD *vt_rez)
+@@ -839,6 +865,10 @@ WORD get_palette(void)
+     case ST_HIGH:
+ #if CONF_WITH_TT_SHIFTER
+     case TT_HIGH:
++#endif
++#if CONF_WITH_GREY_SCREEN
++        if (grey_mode)
++            return 4;
+ #endif
+         return 2;
+     case ST_LOW:
+@@ -904,6 +934,12 @@ static const UBYTE *atari_physbase(void)
+ {
+     ULONG addr;
+ 
++#if CONF_WITH_GREY_SCREEN
++    /* the visible screens are private */
++    if (grey_active)
++        return grey_master_address();
++#endif
++
+ #if CONF_WITH_NOVA
+     if (HAS_NOVA && rez_was_hacked) {
+         /* Nova/Vofa present and in use? Return its screen memory */
+@@ -924,6 +960,11 @@ static const UBYTE *atari_physbase(void)
+ 
+ static void atari_setphys(const UBYTE *addr)
+ {
++#if CONF_WITH_GREY_SCREEN
++    if (grey_active)        /* the VBL interrupt sets the address */
++        return;
++#endif
++
+     *(volatile UBYTE *) VIDEOBASE_ADDR_HI = ((ULONG) addr) >> 16;
+     *(volatile UBYTE *) VIDEOBASE_ADDR_MID = ((ULONG) addr) >> 8;
+ 
+@@ -1005,6 +1046,12 @@ static WORD atari_setcolor(WORD colorNum, WORD color)
+     WORD mask;
+     volatile WORD *palette = (WORD *) ST_PALETTE_REGS;
+ 
++#if CONF_WITH_GREY_SCREEN
++    /* in high resolution, register 0 would invert the visible screens */
++    if (grey_active)
++        palette = (WORD *) grey_palette;
++#endif
++
+     KDEBUG(("Setcolor(0x%04x, 0x%04x)\n", colorNum, color));
+ 
+     colorNum &= 0x000f;         /* just like real TOS */
+@@ -1151,6 +1198,31 @@ WORD setscreen(UBYTE *logLoc, const UBYTE *physLoc, WORD rez, WORD videlmode)
+     return oldmode;
+ }
+ 
++#if CONF_WITH_GREY_SCREEN
++/*
++ * change the scheme of the grey mode, or switch it off
++ *
++ * the number of planes may change, so this is only possible as long as the
++ * VDI is not in use
++ */
++void grey_select(WORD scheme)
++{
++    UBYTE *addr;
++
++    if (!grey_possible)
++        return;
++
++    vsync();
++    vblsem = 0;
++    addr = grey_set_scheme(scheme);
++    v_bas_ad = addr;
++    setphys(addr);                      /* ignored in grey mode */
++    linea_init();
++    vt52_init();
++    vblsem = 1;
++}
++#endif
++
+ void setpalette(const UWORD *palettePtr)
+ {
+ #ifdef ENABLE_KDEBUG
+diff --git a/bios/vectors.S b/bios/vectors.S
+index 47f15fc..43fc1e1 100644
+--- a/bios/vectors.S
++++ b/bios/vectors.S
+@@ -74,6 +74,12 @@
+         .extern _GSX_ENTRY
+         .extern _vblsem
+         .extern _colorptr
++#if CONF_WITH_GREY_SCREEN
++        .extern _grey_active
++        .extern _grey_palette
++        .extern _grey_phase
++        .extern _grey_screen
++#endif
+ #if CONF_WITH_VIDEL
+         .extern _falcon_shadow_count
+ #endif
+@@ -327,6 +333,28 @@ is_ipl:
+  */
+ 
+ _int_vbl:
++#if CONF_WITH_GREY_SCREEN
++// show the next of the three visible screens. this comes first, because it
++// must happen in every frame, and early enough
++        tst.w   _grey_active
++        jeq     vbl_no_grey
++        movem.l d0/a0,-(sp)
++        move.w  _grey_phase,d0
++        addq.w  #4,d0
++        cmp.w   #12,d0
++        jcs     vbl_grey_phase
++        clr.w   d0
++vbl_grey_phase:
++        move.w  d0,_grey_phase
++        lea     _grey_screen,a0
++        move.l  0(a0,d0.w),d0
++        lsr.l   #8,d0
++        move.b  d0,0xffff8203.w
++        lsr.w   #8,d0
++        move.b  d0,0xffff8201.w
++        movem.l (sp)+,d0/a0
++vbl_no_grey:
++#endif
+         addq.l  #1, _frclock.w          // increase num of happened ints
+ #ifdef __mcoldfire__
+         move.l  d0, -(sp)               // ColdFire specific
+@@ -369,6 +397,12 @@ _int_vbl:
+         // load new color palette
+         clr.l   _colorptr.w
+         lea     0xffff8240.w,a1             // ST(e) hardware palette registers
++#if CONF_WITH_GREY_SCREEN
++        tst.w   _grey_active
++        jeq     vbl_real_palette
++        lea     _grey_palette,a1
++vbl_real_palette:
++#endif
+         moveq   #7,d1                       // count/2 - 1 (we move longwords)
+         bclr    #0,d0                       // test & clear Falcon indicator
+ #if CONF_WITH_VIDEL
+@@ -394,6 +428,10 @@ vbl_no_palette:
+         move.l  _screenpt.w,d0
+         jeq     vbl_no_screenpt
+         move.l  d0,_v_bas_ad.w
++#if CONF_WITH_GREY_SCREEN
++        tst.w   _grey_active
++        jne     vbl_no_screenpt
++#endif
+         // middle & high bytes of address are valid for all shifters
+ #ifdef __mcoldfire__
+         lsr.l   #8,d0
+diff --git a/bios/vt52.c b/bios/vt52.c
+index 50835a1..27e057d 100644
+--- a/bios/vt52.c
++++ b/bios/vt52.c
+@@ -19,6 +19,7 @@
+ #include "sound.h"              /* for bell() */
+ #include "string.h"
+ #include "conout.h"
++#include "greyscr.h"
+ #include "vt52.h"
+ #include "bios.h"
+ 
+@@ -856,6 +857,12 @@ void blink(void)
+     if (!(v_stat_0 & M_CFLASH) )
+         return;    /* if not flashing, return */
+ 
++#if CONF_WITH_GREY_SCREEN
++    /* the interrupted program is rebuilding the screens: try again later */
++    if (grey_busy)
++        return;
++#endif
++
+     /* decrement cursor flash timer */
+     if ( --v_cur_tim )
+         return;    /* if <> 0, return */
+diff --git a/include/config.h b/include/config.h
+index ff7e934..72df5cc 100644
+--- a/include/config.h
++++ b/include/config.h
+@@ -1079,6 +1079,15 @@
+ # define CONF_WITH_STE_SHIFTER 1
+ #endif
+ 
++/*
++ * Set CONF_WITH_GREY_SCREEN to 1 to get four greys on an ST(e) with a
++ * monochrome monitor. This needs about 128 KB more for the screen, and only
++ * shows what is drawn through the VDI, Line-A or the console.
++ */
++#ifndef CONF_WITH_GREY_SCREEN
++# define CONF_WITH_GREY_SCREEN 0
++#endif
++
+ /*
+  * Set CONF_WITH_TT_SHIFTER to 1 to enable support for TT Shifter
+  */
+@@ -2132,6 +2141,9 @@
+ # if CONF_WITH_STE_SHIFTER
+ #  error CONF_WITH_STE_SHIFTER requires CONF_WITH_ATARI_VIDEO.
+ # endif
++# if CONF_WITH_GREY_SCREEN
++#  error CONF_WITH_GREY_SCREEN requires CONF_WITH_ATARI_VIDEO.
++# endif
+ # if CONF_WITH_TT_SHIFTER
+ #  error CONF_WITH_TT_SHIFTER requires CONF_WITH_ATARI_VIDEO.
+ # endif
+diff --git a/include/greyscr.h b/include/greyscr.h
+new file mode 100644
+index 0000000..1591f93
+--- /dev/null
++++ b/include/greyscr.h
+@@ -0,0 +1,71 @@
++/*
++ * greyscr.h - four greys on the ST monochrome monitor
++ *
++ * Copyright (C) 2026 The EmuTOS development team
++ *
++ * This file is distributed under the GPL, version 2 or at your
++ * option any later version.  See doc/license.txt for details.
++ */
++
++#ifndef GREYSCR_H
++#define GREYSCR_H
++
++#if CONF_WITH_GREY_SCREEN
++
++struct _mcs;
++
++extern UWORD grey_possible;     /* the hardware can do it, and memory is reserved */
++extern UWORD grey_mode;         /* 640x400 with 2 planes is wanted */
++extern UWORD grey_active;       /* ... and the screens are set up */
++extern volatile UWORD grey_busy;    /* interrupts must not draw */
++extern UWORD grey_palette[16];  /* stands in for the palette registers */
++
++/* set-up, called by screen.c */
++void grey_init_mode(void);
++ULONG grey_extra_size(void);
++UBYTE *grey_init_address(UBYTE *start);
++UBYTE *grey_master_address(void);
++
++/* the pattern: GREY_OFF for a plain monochrome screen, or a scheme */
++#define GREY_OFF        1
++#define GREY_DIAGONAL   2
++#define GREY_SPREAD     6
++#define GREY_ZIGZAG     7
++
++extern UWORD grey_scheme;
++void grey_select(WORD scheme);  /* in screen.c, clears the screen */
++UBYTE *grey_set_scheme(WORD scheme);
++
++/* rebuild part of the visible screens at once */
++void grey_update(WORD x1, WORD y1, WORD x2, WORD y2);
++void grey_update_addr(const void *addr, WORD width, WORD height);
++void grey_spot(const struct _mcs *mcs);
++
++/* the mouse pointer was hidden or shown */
++void grey_hide(const struct _mcs *mcs);
++void grey_show(const struct _mcs *mcs);
++void grey_hide_tick(void);
++
++/* remember a changed area, and rebuild all remembered areas */
++void grey_mark(WORD x1, WORD y1, WORD x2, WORD y2);
++void grey_mark_form(const UWORD *form, WORD x1, WORD y1, WORD x2, WORD y2);
++void grey_flush(void);
++
++/* greymrg.S */
++void grey_merge(const UBYTE *src, UBYTE *dst, WORD cols, WORD rows, const UWORD *masks);
++void grey_merge_table(const UBYTE *src, UBYTE *dst, WORD cols, WORD rows, const UWORD *masks);
++
++#else
++
++#define grey_update(x1,y1,x2,y2)
++#define grey_update_addr(addr,width,height)
++#define grey_spot(mcs)
++#define grey_hide(mcs)
++#define grey_show(mcs)
++#define grey_mark(x1,y1,x2,y2)
++#define grey_mark_form(form,x1,y1,x2,y2)
++#define grey_flush()
++
++#endif /* CONF_WITH_GREY_SCREEN */
++
++#endif /* GREYSCR_H */
+diff --git a/vdi/vdi_col.c b/vdi/vdi_col.c
+index 222b6e7..086ea99 100644
+--- a/vdi/vdi_col.c
++++ b/vdi/vdi_col.c
+@@ -12,6 +12,7 @@
+ #include "vdi_defs.h"
+ #include "string.h"
+ #include "has.h"
++#include "greyscr.h"
+ #include "xbiosbind.h"
+ #include "lineavars.h"
+ 
+@@ -732,6 +733,17 @@ void init_colors(void)
+         /* Nothing */
+     }
+ 
++#if CONF_WITH_GREY_SCREEN
++    if (grey_mode)      /* pens 2 and 3 are the two greys */
++    {
++        for (i = 0; i < 3; i++)
++        {
++            REQ_COL[2][i] = 333;
++            REQ_COL[3][i] = 667;
++        }
++    }
++#endif
++
+     /* set up vdi pen -> hardware colour register mapping */
+     memcpy(MAP_COL, MAP_COL_ROM, sizeof(MAP_COL_ROM));
+     MAP_COL[1] = numcolors - 1; /* pen 1 varies according to # of colours available */
+diff --git a/vdi/vdi_control.c b/vdi/vdi_control.c
+index e01ca09..a6e1181 100644
+--- a/vdi/vdi_control.c
++++ b/vdi/vdi_control.c
+@@ -21,6 +21,7 @@
+ #include "intmath.h"
+ #include "bdosbind.h"
+ #include "tosvars.h"
++#include "greyscr.h"
+ 
+ #define FIRST_VDI_HANDLE    1
+ #define LAST_VDI_HANDLE     (FIRST_VDI_HANDLE+NUM_VDI_HANDLES-1)
+@@ -616,6 +617,7 @@ void vdi_v_clrwk(Vwk * vwk)
+         fill = 0x00;
+     }
+     memset(v_bas_ad, fill, size);
++    grey_mark(0, 0, V_REZ_HZ-1, V_REZ_VT-1);
+ }
+ 
+ 
+diff --git a/vdi/vdi_fill.c b/vdi/vdi_fill.c
+index b7e44d3..dc45a3e 100644
+--- a/vdi/vdi_fill.c
++++ b/vdi/vdi_fill.c
+@@ -20,6 +20,7 @@
+ #include "tosvars.h"
+ #include "lineavars.h"
+ #include "vdi_inline.h"
++#include "greyscr.h"
+ 
+ extern Vwk phys_work;           /* attribute area for physical workstation */
+ 
+@@ -1189,6 +1190,7 @@ put_pix(void)
+     }
+     color = INTIN[0];           /* device dependent encoded color bits */
+     mask = 0x8000 >> (x&0xf);   /* initial bit position in WORD */
++    grey_mark(x, y, x, y);
+ 
+     for (plane = v_planes; plane; plane--) {
+         if (color&0x0001)
+diff --git a/vdi/vdi_line.c b/vdi/vdi_line.c
+index f1c098c..649b6bc 100644
+--- a/vdi/vdi_line.c
++++ b/vdi/vdi_line.c
+@@ -20,6 +20,7 @@
+ #include "biosext.h"    /* for cache control routines */
+ #include "lineavars.h"
+ #include "vdi_inline.h"
++#include "greyscr.h"
+ #include "has.h"        /* for blitter-related items */
+ 
+ 
+@@ -791,6 +792,8 @@ static void OPTIMIZE_SMALL swblit_rect_common(const VwkAttrib *attr, const Rect
+  */
+ void draw_rect_common(const VwkAttrib *attr, const Rect *rect)
+ {
++    grey_mark(rect->x1, rect->y1, rect->x2, rect->y2);
++
+ #if CONF_WITH_VDI_16BIT
+     if (TRUECOLOR_MODE)
+         swblit_rect_common16(attr, rect);
+@@ -2268,6 +2271,8 @@ void abline(const Line *line, const WORD wrt_mode, UWORD color)
+     Line ordered;
+     UWORD x1,y1,x2,y2;          /* the coordinates */
+ 
++    grey_mark(line->x1, line->y1, line->x2, line->y2);
++
+ #if CONF_WITH_VDI_VERTLINE
+     /*
+      * optimize drawing of vertical lines
+diff --git a/vdi/vdi_main.c b/vdi/vdi_main.c
+index 63529b1..0e985f9 100644
+--- a/vdi/vdi_main.c
++++ b/vdi/vdi_main.c
+@@ -12,6 +12,7 @@
+ #include "vdi_defs.h"
+ #include "lineavars.h"
+ #include "asm.h"
++#include "greyscr.h"
+ 
+ /* forward prototypes */
+ void screen(void);
+@@ -158,6 +159,7 @@ void screen(void)
+     contrl[2] = jmptab->nptsout;
+     contrl[4] = jmptab->nintout;
+     (*jmptab->op) (vwk);
++    grey_flush();
+ 
+     /*
+      * at this point, for v_opnwk() and v_opnvwk(), vwk is NULL.  we
+diff --git a/vdi/vdi_mouse.c b/vdi/vdi_mouse.c
+index e547408..732c261 100644
+--- a/vdi/vdi_mouse.c
++++ b/vdi/vdi_mouse.c
+@@ -23,6 +23,7 @@
+ #include "biosext.h"
+ #include "lineavars.h"
+ #include "vdi_inline.h"
++#include "greyscr.h"
+ #if WITH_AES
+ #include "../aes/aesstub.h"
+ #endif
+@@ -136,6 +137,7 @@ static void dis_cur(void)
+ 
+     /* HIDE_CNT is precisely 1 at this point */
+     cur_display(&mouse_cdb, mcs_ptr, GCURX, GCURY);  /* display the cursor */
++    grey_show(mcs_ptr);
+     draw_flag = 0;              /* disable VBL drawing routine */
+     HIDE_CNT--;
+ }
+@@ -164,6 +166,7 @@ static void hide_cur(void)
+     HIDE_CNT += 1;              /* increment it */
+     if (HIDE_CNT == 1) {        /* if cursor was not hidden... */
+         cur_replace(mcs_ptr);   /* remove the cursor from screen */
++        grey_hide(mcs_ptr);
+         draw_flag = 0;          /* disable VBL drawing routine */
+     }
+ }
+@@ -668,6 +671,15 @@ void vdimouse_exit(void)
+ static void vb_draw(void)
+ {
+     WORD old_sr, x, y;
++#if CONF_WITH_GREY_SCREEN
++    UWORD *old_addr;
++    WORD old_len;
++
++    /* the interrupted program is rebuilding the screens: try again later */
++    if (grey_busy)
++        return;
++    grey_hide_tick();
++#endif
+ 
+     /* if the cursor is being modified, or is hidden, just exit */
+     if (mouse_flag || HIDE_CNT)
+@@ -679,8 +691,14 @@ static void vb_draw(void)
+         x = newx;                   /* get x/y for cur_display() atomically */
+         y = newy;
+         set_sr(old_sr);
++#if CONF_WITH_GREY_SCREEN
++        old_addr = mcs_ptr->addr;
++        old_len = mcs_ptr->len;
++#endif
+         cur_replace(mcs_ptr);       /* remove the old cursor from the screen */
+         cur_display(&mouse_cdb, mcs_ptr, x, y); /* display the cursor */
++        grey_spot(mcs_ptr);
++        grey_update_addr(old_addr, 32, old_len);
+     } else
+         set_sr(old_sr);
+ }
+diff --git a/vdi/vdi_raster.c b/vdi/vdi_raster.c
+index d8f4915..1652ad6 100644
+--- a/vdi/vdi_raster.c
++++ b/vdi/vdi_raster.c
+@@ -20,6 +20,7 @@
+ #include "tosvars.h"
+ #include "has.h"        /* for blitter-related items */
+ #include "string.h"     /* for bzero() */
++#include "greyscr.h"
+ #include "gemdos.h"     /* for mem alloc & free */
+ 
+ #ifdef __mcoldfire__
+@@ -1439,6 +1440,8 @@ cpy_raster(struct raster_t *raster, struct blit_frame *info)
+ 
+     }
+ 
++    grey_mark_form(info->d_form, info->d_xmin, info->d_ymin, info->d_xmax, info->d_ymax);
++
+     /*
+      * call assembler blit routine or C-implementation.  we call the
+      * assembler version if we're not on ColdFire and either
+@@ -1528,6 +1531,8 @@ void linea_blit(struct blit_frame *info)
+     info->d_xmax = info->d_xmin + info->b_wd - 1;
+     info->d_ymax = info->d_ymin + info->b_ht - 1;
+ 
++    grey_mark_form(info->d_form, info->d_xmin, info->d_ymin, info->d_xmax, info->d_ymax);
++
+     /*
+      * call assembler blit routine or C-implementation.  we call the
+      * assembler version if we're not on ColdFire and either
+diff --git a/vdi/vdi_textblit.c b/vdi/vdi_textblit.c
+index 4032fdb..39a2cd2 100644
+--- a/vdi/vdi_textblit.c
++++ b/vdi/vdi_textblit.c
+@@ -22,6 +22,7 @@
+ #include "lineavars.h"
+ #include "vdi_inline.h"
+ #include "biosext.h"
++#include "greyscr.h"
+ 
+ 
+ /*
+@@ -865,6 +866,7 @@ void direct_screen_blit(WORD count, WORD *str)
+     }
+ #endif
+ 
++    grey_mark(DESTX, DESTY, DESTX+count*8-1, DESTY+height-1);
+     dst = (UBYTE *)get_start_addr(DESTX, DESTY);
+     if (DESTX & 0x0008)
+         dst++;
+@@ -1228,6 +1230,7 @@ static void screen_blit(LOCALVARS *vars)
+     vars->dform += (UWORD)(vars->DESTY+vars->DELY-1) * (ULONG)v_lin_wr; /* add y coordinate part of addr */
+     vars->d_next = -v_lin_wr;
+ 
++    grey_mark(vars->DESTX, vars->DESTY, vars->DESTX+vars->DELX-1, vars->DESTY+vars->DELY-1);
+     normal_blit(vars+1, vars->sform, vars->dform);  /* call assembler helper function */
+ }
+ 

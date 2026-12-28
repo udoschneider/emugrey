@@ -1,0 +1,28 @@
+# Hard disk image with the test programs
+
+`out/greyhd.img`: 15 MB, Atari partition table, one GEM partition (C:). `build.sh` makes it from `files/` and reads
+every file back to compare. `files/` and `out/` are not in git: the programs belong to their authors.
+
+| Folder | Content |
+| --- | --- |
+| AUTO | `EMUTOS.PRG` (official EmuTOS 1.4, German), `WDIALOG.PRG` (Texel needs it) |
+| GEMVIEW | GEM-View 3.18, unregistered trial |
+| TEXEL | Texel 2.30, English, two sheets |
+| KANDINSK | Kandinsky 2.51, English, unregistered, with fonts and drawings |
+| GREYTEST | GREY4, SCROLL4 |
+| PICTURES | `TEST.GIF`, 256 greys |
+| OTHER | EmuTOS with English keyboard, EmuTOS licence |
+
+Hatari: `hatari --machine ste --memsize 4 --monitor mono --tos <rom> --acsi 0=out/greyhd.img`
+
+**SD card:** writing the image to a card erases the card. Or copy the content of `files/` to an existing Atari partition;
+put `EMUTOS.PRG` first into AUTO. The image has no hard disk driver, so Atari's TOS cannot start from it. Either install
+your driver, or start EmuTOS from floppy: it reads the disk without a driver.
+
+To use another EmuTOS, replace `files/AUTO/EMUTOS.PRG` (the name must start with EMUTOS) and run `build.sh`.
+
+## Installing HDDRIVER
+
+`PARK_EMUTOS=1 ./build.sh "$PWD/out/greyhd-install.img"` makes an image where EmuTOS is called `EMUTOS.PRX` and does not
+start. With `EMUTOS.PRG` in AUTO, EmuTOS starts as soon as HDDRIVER from floppy has opened C:, and replaces it.
+Install the driver from Atari's TOS, then rename the file to `EMUTOS.PRG`.

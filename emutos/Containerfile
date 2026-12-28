@@ -1,0 +1,5 @@
+# EmuTOS toolchain: Vincent Riviere's m68k-atari-mint GCC 4.6.4, the one the official releases use.
+FROM docker.io/library/ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends software-properties-common gnupg ca-certificates \
+ && add-apt-repository -y ppa:vriviere/ppa && apt-get install -y --no-install-recommends \
+    cross-mint-essential make gcc libc6-dev git mtools zip python3 patch && rm -rf /var/lib/apt/lists/*
