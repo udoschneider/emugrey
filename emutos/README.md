@@ -2,7 +2,7 @@
 
 EmuTOS 1.4 plus `patches/`; everything is behind `CONF_WITH_GREY_SCREEN` (off = byte-identical to 1.4).
 
-    podman build -t gevdi-emutos -f Containerfile .
+    podman build -t emugrey-emutos -f Containerfile .
     git clone -b VERSION_1_4 https://github.com/emutos/emutos src && git -C src apply ../patches/*.patch
     ./build.sh out/grey de prg  DEF=-DCONF_WITH_GREY_SCREEN=1       # for the AUTO folder
     ./build.sh out/greyflop de flop DEF=-DCONF_WITH_GREY_SCREEN=1   # boot floppy

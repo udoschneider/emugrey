@@ -384,6 +384,12 @@ User: flicker on the real screen is "quite tolerable"; asked for the easy gains 
 - Earlier figures in this file were without blitter: XControl on the image switches it on at start (checked by
   removing it: 3.1 scrolls again).
 
+## 2026-12-28: Project name is EmuGrey
+
+- The project started as GEVDI (Grey Emulator VDI). It is now a grey mode for EmuTOS, so the user chose EmuGrey.
+  Web search and GitHub showed no other project of that name. Folder and build container are renamed.
+- User: the version with start-up choice "boots w/o a problem" on real hardware (machine, and disk or ROM, not stated).
+
 ## Acceptance criteria
 
 - **Starts without a ROM change** on the 1040STE with the SM124, from floppy and from AUTO, and shows a 640x400 desktop
