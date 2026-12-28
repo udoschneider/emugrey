@@ -142,6 +142,8 @@ These ran in Hatari, and every recorded picture matched the hidden screen:
 
 - **EmuTOS desktop**, with windows, menus, dialogs and the text console
 - **1stGuide** and **GEM-View** (pictures)
+  - GEM-View 3.18 (unregistered) did not recognise a GIF file when the machine's date was December 2026, but did with
+    June 2025. Unchanged EmuTOS behaves the same.
 - **Texel** (spreadsheet) and **Kandinsky** (drawing)
 - **SysInfo** and **GEM Bench 6**
 - **XControl** and **COPS** (control panels)

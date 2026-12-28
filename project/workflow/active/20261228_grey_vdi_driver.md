@@ -410,17 +410,57 @@ User: flicker on the real screen is "quite tolerable"; asked for the easy gains 
 - Frame check in Hatari, 0 wrong: US on ST (4 MB and 1 MB) and Mega STE, UK on STE and ST, and all three from a
   720 KB floppy (US with 1 MB). Started from EmuTOS there, not from Atari's TOS.
 
+## 2026-12-28: GEM-View depends on the date
+
+- With our ROM on an STE, GEM-View 3.18 calls TEST.GIF "unknown"; with the AUTO program (started from the official ROM)
+  it opens it. Not caused by the grey mode: an unchanged EmuTOS 1.4 built today does the same, and differs from the
+  official UK ROM only in 6 bytes, the build date. EmuTOS sets a clock without a valid time to its build date, so
+  the STE starts in June 2025 with the official ROM and in December 2026 with ours.
+- Not known: from which date on, and whether this is the limit of the unregistered trial or a fault. Expected, not
+  tested: the same on any machine whose clock is set to today.
+- Workaround to try: set an earlier date before starting GEM-View.
+
+## 2026-12-28: Criteria revision
+
+Agreed by the user:
+
+- **Speed:** 3 steps/s instead of 8 (scheme 2) and 5 (6 and 7). The user accepts 3 and found the speed fine on the
+  1040STE. The blitter is now part of the condition: without it, 6 and 7 reach 2.9.
+- **1stGuide instead of GEM-View:** GEM-View depends on the machine's date.
+
+Also overtaken by events: a ROM version and a machine with 1 MB are listed as out of scope, but both exist now and were
+tested in Hatari.
+
+## 2026-12-28: All criteria checked
+
+Hatari, released version 0.1.1, unless stated. "0 wrong" is the frame check against the hidden screen.
+
+| Criterion | Result | Evidence |
+| --- | --- | --- |
+| Starts without a ROM change, four-grey desktop | met, floppy open on the real machine | boot floppy and AUTO: 0 wrong. The user booted it on the 1040STE; a start from floppy there is not confirmed |
+| Plain mono at start-up; disk image with the programs | met | 0 wrong in mono; `greyhd-grey6.img` |
+| 1stGuide shows four greys, white stays white | met | GREY4.IMG with 2, 6 and 7: 0 wrong |
+| Texel opens, edits, scrolls | met | BALMER.TXL edited and recalculated (2, 6), HAUSHALT.TXL scrolled (2, 6, 7): 0 wrong |
+| Kandinsky opens and edits | met | FARBTEST.GEM opened (2, 7), all objects selected and deleted (2): 0 wrong |
+| Schemes 2, 6, 7 at start-up, 2 is the default | met | user prefers 2 on the SM124 |
+| Speed at least 3 steps/s | met | blitter on: 4.8 (2), 4.3 (6 and 7); off: 3.1 (2), 2.9 (6 and 7) |
+| Every frame matches after drawing | met for all runs in this table | `emutos/test/run.sh` |
+| Switch off gives EmuTOS 1.4 | met | rebuilt today, byte-identical to an unchanged build |
+
+A false alarm on the way: schemes 6 and 7 seemed wrong after scrolling Texel. The test disk held an older EmuGrey that has
+no start choice, so scheme 2 was running. Before trusting a run, compare the `EMUTOS.PRG` on the disk with the build.
+
 ## Acceptance criteria
 
 - **Starts without a ROM change** on the 1040STE with the SM124, from floppy and from AUTO, and shows a 640x400 desktop
   in four greys. Plain mono can be chosen at start-up. Disk image for Hatari and SD card holds the test programs with our EmuTOS in AUTO.
 - **Programs run unmodified:**
-  - GEM-View shows a picture in four different greys, and white stays white.
+  - 1stGuide shows a picture in four different greys, and white stays white.
   - Texel opens, edits and scrolls a sheet.
   - Kandinsky opens and edits a drawing.
 - **Schemes 2, 6 and 7** can be chosen at start-up; 2 is the default.
-- **Speed:** a full-screen scroll by one text row through the VDI reaches at least 8 steps/s with scheme 2 and at least 5
-  with 6 and 7 (8 MHz STE).
+- **Speed:** a full-screen scroll by one text row through the VDI reaches at least 3 steps/s with schemes 2, 6
+  and 7 (8 MHz STE with the blitter on, as XControl on the disk image sets it).
 - **Correct and contained:** in an automatic Hatari test every displayed frame matches the hidden screen once drawing has
   finished. With the build switch off, the result is identical to EmuTOS 1.4.
 
