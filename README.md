@@ -65,7 +65,12 @@ real SM124.
 - 176 KB of memory for the screens, instead of 32 KB. All tests ran with 4 MB.
 - To build it: Linux, Podman, Git and Python 3.
 
-There are no ready-made downloads yet.
+## Download
+
+Ready-made ROM images for STE, Mega STE and Hatari are on the
+[releases page](https://github.com/udoschneider/emugrey/releases): English with US or UK keyboard, and German.
+An ordinary ST has only 192 KB of ROM, so there you need a ROM board or the program for the AUTO folder, which you
+have to build yourself for now.
 
 ## Building
 
@@ -89,8 +94,8 @@ Then build the version you want:
 ./build.sh out/greyrom de 256 "DEF=-DCONF_WITH_GREY_SCREEN=1 -DALWAYS_SHOW_INITINFO=1 -DCONF_WITH_NOVA=0"
 ```
 
-`de` is the country (language and keyboard); `us`, `uk`, `fr` and the others from EmuTOS should work too, but only German
-has been tested. The ROM leaves out support for Nova graphics cards, because it would not fit otherwise.
+`de` is the country (language and keyboard); `us` and `uk` are tested as ROM too. `fr` and the others from EmuTOS
+should also work, but are untested. The ROM leaves out support for Nova graphics cards, because it would not fit otherwise.
 
 ## Starting it
 
@@ -99,7 +104,7 @@ has been tested. The ROM leaves out support for Nova graphics cards, because it 
 - **From floppy:** write the `.st` image to a disk.
 - **As ROM:** use the image in an emulator or a switchable ROM. The STE has two ROM chips, one with the even and one with
   the odd bytes.
-- **In Hatari:** `hatari --machine ste --memsize 4 --monitor mono --tos etos256de.img --vsync on`. Without `--vsync on` the
+- **In Hatari:** `hatari --machine ste --memsize 4 --monitor mono --tos emugrey-us.img --vsync on`. Without `--vsync on` the
   greys flicker irregularly.
 
 ## Programs

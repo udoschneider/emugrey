@@ -21,3 +21,5 @@ to `src/bios/greytab.h`. A 256 KB ROM image:
     ./build.sh out/greyrom de 256 "DEF=-DCONF_WITH_GREY_SCREEN=1 -DALWAYS_SHOW_INITINFO=1 -DCONF_WITH_NOVA=0"
 
 Without `CONF_WITH_NOVA=0` (support for Nova graphics cards) it is 840 bytes too big.
+
+`./release.sh 0.1` packs `out/rom-us`, `out/rom-uk` and `out/rom-de` (built as above) and the source for a release.

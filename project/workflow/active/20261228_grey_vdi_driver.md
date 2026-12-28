@@ -390,6 +390,13 @@ User: flicker on the real screen is "quite tolerable"; asked for the easy gains 
   Web search and GitHub showed no other project of that name. Folder and build container are renamed.
 - User: the version with start-up choice "boots w/o a problem" on real hardware (machine, and disk or ROM, not stated).
 
+## 2026-12-28: Public, and release 0.1
+
+- Repository public at github.com/udoschneider/emugrey, GPL version 2 or later. Release 0.1 (marked as pre-release):
+  256 KB ROMs US, UK, German, plus the patched source. The German ROM is the one described above.
+- Frame check in Hatari, 0 wrong: US on STE, Mega STE, ST; UK on STE, Mega STE, ST; German on STE; schemes 1, 2, 6, 7
+  spread over them. The source package rebuilds the US ROM byte for byte. English ROMs not yet on real hardware.
+
 ## Acceptance criteria
 
 - **Starts without a ROM change** on the 1040STE with the SM124, from floppy and from AUTO, and shows a 640x400 desktop
