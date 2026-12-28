@@ -48,5 +48,5 @@ Candidates that would profit: programs that invert the screen, fade, or put thei
 
 ## References
 
-- `active/20261228_grey_vdi_driver.md`: "GEM-View as a picture viewer" has the ranking idea; the Vision test there showed
+- `completed/20261228_grey_vdi_driver.md`: "GEM-View as a picture viewer" has the ranking idea; the Vision test there showed
   a program changing all four colours.

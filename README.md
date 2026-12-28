@@ -171,7 +171,7 @@ Scrolling is the weak point. On a stock 1040STE it still felt fine when trying i
 
 ## Status
 
-It works, and it has been started on a real 1040STE. Still missing:
+It works, and it starts on a real 1040STE with TOS 1.62, from floppy. Still missing:
 
 - **Program colours:** the four greys are fixed. A program that changes its colours sees no effect yet.
 - **Redraw key:** nothing yet repairs the picture after a program has written past GEM.
@@ -187,7 +187,7 @@ It works, and it has been started on a real 1040STE. Still missing:
 | [poc/megaste/](poc/megaste/) | Small programs that switch the Mega STE to 16 or 8 MHz |
 | [poc/hdimage/](poc/hdimage/) | Script for a hard disk image. The programs on it are not included, they belong to their authors |
 | [docs/](docs/) | The pictures on this page and the script that makes them |
-| [project/](project/workflow/active/20261228_grey_vdi_driver.md) | Design notes, decisions and all measurements |
+| [project/](project/workflow/completed/20261228_grey_vdi_driver.md) | Design notes, decisions and all measurements |
 
 With the build switch `CONF_WITH_GREY_SCREEN` off, the patched source gives exactly the same program as EmuTOS 1.4.
 The [picture test](emutos/test/run.sh) starts an image in Hatari, records the shown screens and compares each with the

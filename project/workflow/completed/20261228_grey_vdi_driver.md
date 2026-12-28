@@ -10,6 +10,7 @@ priority: Should Have
 | Thought | 2026-12-28 |
 | Backlog | 2026-12-28 |
 | Active  | 2026-12-28 |
+| Completed | 2026-12-28 |
 
 ## 2026-12-28: Initial thought
 
@@ -450,6 +451,23 @@ Hatari, released version 0.1.1, unless stated. "0 wrong" is the frame check agai
 A false alarm on the way: schemes 6 and 7 seemed wrong after scrolling Texel. The test disk held an older EmuGrey that has
 no start choice, so scheme 2 was running. Before trusting a run, compare the `EMUTOS.PRG` on the disk with the build.
 
+## 2026-12-28: Last criterion verified, scope revision
+
+- **Floppy start on the real machine: verified.** The user started `emugrey-0.1.1-auto-de.st` (720 KB floppy image with
+  the released German `EMUTOS.PRG` in AUTO) on the 1040STE from **Atari's TOS 1.62 German**: "works". That is also the
+  first confirmed start from Atari's TOS. All acceptance criteria are now verified.
+- **Out of scope, revised:** the ROM version is removed from the list because the user asked for it and it is released;
+  machines with 1 MB because the AUTO version was tested with 1 MB in Hatari. The other exclusions were kept.
+- Still untested on real hardware: the ROM images, the English versions, an ordinary ST.
+
+## 2026-12-28: Implementation notes and close-out
+
+- Intervention: minor. The user made all design choices, reported a flickering pointer in GEM-View (fixed) and stopped an
+  automatic 16 MHz switch in favour of a manual one.
+- Tests that stay: `emutos/test/run.sh` and `check.py` (frame check), GREYSPD (speed).
+- Spawned out: thoughts `20261228_grey_program_colours.md` and `20261228_redraw_key.md`; two lessons under "Testing in
+  Hatari" in `project/lessons.md`.
+
 ## Acceptance criteria
 
 - **Starts without a ROM change** on the 1040STE with the SM124, from floppy and from AUTO, and shows a 640x400 desktop
@@ -467,7 +485,7 @@ no start choice, so scheme 2 was running. Before trusting a run, compare the `EM
 ## Out of scope
 
 - NVDI, ImgView, Vision; programs that draw without the VDI
-- Machines with 1 MB, a ROM version, colour monitors, TT and Falcon
+- Colour monitors, TT and Falcon
 - Atari Works, until a copy is available and has been tried with four colours
 
 ## References
