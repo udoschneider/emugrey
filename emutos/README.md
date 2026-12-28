@@ -22,4 +22,5 @@ to `src/bios/greytab.h`. A 256 KB ROM image:
 
 Without `CONF_WITH_NOVA=0` (support for Nova graphics cards) it is 840 bytes too big.
 
-`./release.sh 0.1` packs `out/rom-us`, `out/rom-uk` and `out/rom-de` (built as above) and the source for a release.
+`./release.sh 0.1.1` packs `out/rom-us`, `rom-uk`, `rom-de`, `prg-us`, `prg-uk` and `prg-de` (built as above) and the source
+for a release. `release-rom.txt` and `release-auto.txt` are the instructions that go into the packages.

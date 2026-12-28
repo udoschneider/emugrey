@@ -56,21 +56,26 @@ The three patterns decide which pixels take turns. This is light grey on one of 
 
 ![Patterns 2, 6 and 7, enlarged](docs/images/patterns.png)
 
-The choice is not saved. The numbers come from the first [pattern test](poc/grey4/), which compared seven of them on a
+The choice is not saved. On a real SM124, 2 looked best to the author. The numbers come from the first [pattern test](poc/grey4/), which compared seven of them on a
 real SM124.
 
 ## What you need
 
 - An Atari ST, STE or Mega STE with a monochrome monitor, or [Hatari](https://www.hatari-emu.org/).
-- 176 KB of memory for the screens, instead of 32 KB. All tests ran with 4 MB.
+- At least 1 MB of memory. The screens take 176 KB instead of 32 KB, and the AUTO version also needs about 300 KB for
+  EmuTOS itself. Most tests ran with 4 MB; the desktop and 1stGuide also with 1 MB.
 - To build it: Linux, Podman, Git and Python 3.
 
 ## Download
 
-Ready-made ROM images for STE, Mega STE and Hatari are on the
-[releases page](https://github.com/udoschneider/emugrey/releases): English with US or UK keyboard, and German.
-An ordinary ST has only 192 KB of ROM, so there you need a ROM board or the program for the AUTO folder, which you
-have to build yourself for now.
+From the [releases page](https://github.com/udoschneider/emugrey/releases), in English (US or UK keyboard) and German:
+
+| Package | For | What it is |
+| --- | --- | --- |
+| `auto` | ST, STE, Mega STE | `EMUTOS.PRG` for the AUTO folder. The easiest way: nothing is changed in the machine |
+| `rom` | STE, Mega STE, Hatari | 256 KB ROM image. Starts once instead of twice and leaves more memory free |
+
+An ordinary ST has only 192 KB of ROM, so it would need a ROM board. Take `auto` there.
 
 ## Building
 
@@ -94,18 +99,42 @@ Then build the version you want:
 ./build.sh out/greyrom de 256 "DEF=-DCONF_WITH_GREY_SCREEN=1 -DALWAYS_SHOW_INITINFO=1 -DCONF_WITH_NOVA=0"
 ```
 
-`de` is the country (language and keyboard); `us` and `uk` are tested as ROM too. `fr` and the others from EmuTOS
+`de` is the country (language and keyboard); `us` and `uk` are tested too. `fr` and the others from EmuTOS
 should also work, but are untested. The ROM leaves out support for Nova graphics cards, because it would not fit otherwise.
 
 ## Starting it
 
-- **From the hard disk:** copy the program into the `AUTO` folder as `EMUTOS.PRG`, as the first file there. Your machine
-  starts as usual, then EmuTOS takes over and runs the rest of the folder itself.
-- **From floppy:** write the `.st` image to a disk.
-- **As ROM:** use the image in an emulator or a switchable ROM. The STE has two ROM chips, one with the even and one with
-  the odd bytes.
-- **In Hatari:** `hatari --machine ste --memsize 4 --monitor mono --tos emugrey-us.img --vsync on`. Without `--vsync on` the
-  greys flicker irregularly.
+### From floppy
+
+This is the safest first try. Make a folder `AUTO` on an empty, formatted double-sided disk, copy `EMUTOS.PRG` into it,
+and reset the machine with the disk in drive A.
+
+### From the hard disk
+
+Copy `EMUTOS.PRG` into the `AUTO` folder of drive C and reset the machine. Two things matter:
+
+- **It must be the first file in the folder.** TOS starts the files in the order in which they were copied, not by name.
+  So move the others out, copy `EMUTOS.PRG`, then copy the others back. Programs before it would start twice.
+- **The name must begin with `EMUTOS`.** That is how EmuTOS knows that it must not start itself again.
+
+Your machine starts as usual, then EmuTOS takes over and runs the other AUTO programs and the desk accessories itself.
+It uses its own hard disk driver; yours is not active then.
+
+**To remove it**, delete the file or rename it to `EMUTOS.PRX`. If the machine does not start properly, start it from a
+floppy without the hard disk, or hold the key that makes your hard disk driver skip the AUTO folder.
+
+### As ROM
+
+Use the `.img` file in an emulator or a switchable ROM. The STE has two ROM chips: `-even.bin` is for the one that holds
+the upper data bits (HI), `-odd.bin` for the other (LO). Try the image in an emulator before you burn chips.
+
+### In Hatari
+
+```sh
+hatari --machine ste --memsize 4 --monitor mono --vsync on --tos emugrey-us.img
+```
+
+Without `--vsync on` the greys flicker irregularly.
 
 ## Programs
 
@@ -140,7 +169,7 @@ Scrolling is the weak point. On a stock 1040STE it still felt fine when trying i
 
 ## Status
 
-It works, and it has been started on real hardware. Still missing:
+It works, and it has been started on a real 1040STE. Still missing:
 
 - **Program colours:** the four greys are fixed. A program that changes its colours sees no effect yet.
 - **Redraw key:** nothing yet repairs the picture after a program has written past GEM.

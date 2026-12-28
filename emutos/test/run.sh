@@ -1,6 +1,6 @@
 #!/bin/bash
 # Keys: scan code; ^code with Control; :text typed; @n wait n s; al5 au5 ar5 ad5 ai1 = Alt + 5 times an arrow or Insert (EmuTOS moves and clicks the mouse); dbl double click; hold keeps Shift down (pauses the start screen); reg prints the Mega STE speed register to the log; rdown, rup right button.
-# Environment: SCHEME (what to expect), BOOTKEYS (pressed again and again for the first 4 s), CURSOR, REC, MACHINE.
+# Environment: SCHEME (what to expect), BOOTKEYS (pressed again and again for the first 4 s), CURSOR, REC, MACHINE, MEM (MB).
 # Boot a disk image in headless Hatari, send keys, then compare the shown frames with the hidden screen.
 # Usage: TOS=rom.img ./run.sh <out dir> <name> <disk image> "<keys>" [seconds before keys] [hatari options]
 set -uo pipefail
@@ -28,9 +28,9 @@ a*) d=${k:1:1}; n=${k:2}; case $d in u) d=72;; d) d=80;; l) d=75;; r) d=77;; i) 
     esac; done
   echo "hatari-option --fast-forward off" >&3; sleep 1
   echo "hatari-shortcut recanim" >&3; sleep ${REC:-1}; echo "hatari-shortcut recanim" >&3; sleep .5
-  echo "hatari-debug savebin $w/m.bin $([ "${SCHEME:-2}" = 1 ] && echo "\$3f8000 32000" || echo "\$3f0300 64000")" >&3; sleep .5
+  echo "hatari-debug savebin $w/m.bin $([ "${SCHEME:-2}" = 1 ] && printf '$%x 32000' $((${MEM:-4} * 1048576 - 32768)) || printf '$%x 64000' $((${MEM:-4} * 1048576 - 64768)))" >&3; sleep .5
   echo "hatari-shortcut screenshot" >&3; sleep .5; echo "hatari-shortcut quit" >&3 ) &
-SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 90 hatari --configfile c.ini --machine "${MACHINE:-ste}" --memsize 4 \
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 90 hatari --configfile c.ini --machine "${MACHINE:-ste}" --memsize "${MEM:-4}" \
   --monitor mono --tos "${TOS:?path of a TOS image}" --acsi 0="$w/hd.img" --sound off --statusbar off --drive-led off \
   --confirm-quit off --fast-forward on --frameskips 0 --cmd-fifo ctl --avi-vcodec bmp --avi-fps 71 \
   --avi-file "$w/cap.avi" "$@" > "$r/$n.log" 2>&1 < /dev/null

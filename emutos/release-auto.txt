@@ -1,0 +1,47 @@
+EmuGrey for the AUTO folder
+===========================
+
+EmuTOS 1.4 with four greys on the SM124 monochrome monitor.
+Unofficial version: please do not send problems to the EmuTOS team.
+https://github.com/udoschneider/emugrey
+
+WARNING: the greys are made by flickering pixels, about 24 times a second.
+Do not use this if you are sensitive to flickering light.
+
+For ST, STE and Mega STE with a monochrome monitor and at least 1 MB.
+Nothing is changed in the machine: without the file, it starts as before.
+
+The English package has two versions: US\ for the US keyboard and
+UK\ for the UK keyboard. Take one.
+
+From floppy (safest for a first try)
+  1. Make a folder AUTO on an empty, formatted double-sided disk.
+  2. Copy EMUTOS.PRG into it.
+  3. Leave the disk in drive A and reset the machine.
+
+From hard disk
+  1. Copy EMUTOS.PRG into the folder AUTO of drive C.
+  2. It must be the FIRST file there. TOS starts the files in the order in
+     which they were copied, not by name. So move the others out, copy
+     EMUTOS.PRG, then copy the others back.
+  3. Reset the machine.
+
+  The name must begin with EMUTOS. EmuTOS takes over the machine, then runs
+  the other AUTO programs and the desk accessories itself. EMUTOS.PRG must
+  come first, or the programs before it start twice.
+  EmuTOS uses its own hard disk driver. Yours is not active then.
+
+At the start screen press 1 for plain black and white, or 2, 6 or 7 for
+four greys in three different patterns. 2 is the default. Hold Shift to
+pause the screen.
+
+To remove it, delete EMUTOS.PRG or rename it to EMUTOS.PRX. If the machine
+does not start properly, start it from a floppy without the hard disk, or
+hold the key that makes your hard disk driver skip the AUTO folder.
+
+Hatari, with a floppy image or a disk image that has the file in AUTO:
+  hatari --machine ste --memsize 4 --monitor mono --vsync on --tos <any TOS>
+
+Licence: GNU GPL, version 2 or later, see LICENSE.txt. No warranty.
+The complete source is next to this file on the release page:
+https://github.com/udoschneider/emugrey/releases

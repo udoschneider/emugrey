@@ -397,6 +397,19 @@ User: flicker on the real screen is "quite tolerable"; asked for the easy gains 
 - Frame check in Hatari, 0 wrong: US on STE, Mega STE, ST; UK on STE, Mega STE, ST; German on STE; schemes 1, 2, 6, 7
   spread over them. The source package rebuilds the US ROM byte for byte. English ROMs not yet on real hardware.
 
+## 2026-12-28: Pattern 2 chosen on the real monitor
+
+- User, on the SM124: "2 looks best IMHO". 2 stays the default; 6 and 7 stay selectable.
+- The version with start-up choice was booted on the 1040STE. Whether from the ROM image or from disk is not stated,
+  so the ROM counts as untested on real hardware.
+
+## 2026-12-28: Release 0.1.1 with the AUTO program
+
+- Adds `EMUTOS.PRG` for US, UK and German to the ROMs; no change in the source. The German one is the program on
+  `greyhd-grey6.img`. Instructions for floppy, hard disk and removal in the README and in the packages.
+- Frame check in Hatari, 0 wrong: US on ST (4 MB and 1 MB) and Mega STE, UK on STE and ST, and all three from a
+  720 KB floppy (US with 1 MB). Started from EmuTOS there, not from Atari's TOS.
+
 ## Acceptance criteria
 
 - **Starts without a ROM change** on the 1040STE with the SM124, from floppy and from AUTO, and shows a 640x400 desktop
