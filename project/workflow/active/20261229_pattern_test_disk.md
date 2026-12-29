@@ -149,6 +149,13 @@ Reported by the user: https://github.com/emutos/emutos/issues/86
 - The source package now also holds the accessory, the viewer and the script for the floppy.
 - Still open: this build on a real machine, the form, the post, the German web page.
 
+## 2026-12-29: Form and post
+
+- Form for the five questions: `.github/ISSUE_TEMPLATE/pattern-test.yml`, linked from `testdisk/README.md`.
+- The post is in English only (user), with the history, how it works, and that it works for the user on their own SM124s. It does not
+  name the user's favourites, so as not to influence anyone. The user posts it.
+- Still open: this build on a real machine; the German web page; how many answers are enough.
+
 ## Acceptance criteria
 
 - [ ] **Boots:** the floppy image starts in Hatari on an ST and an STE and on the user's 1040STE, to a grey desktop with the accessory.

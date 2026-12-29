@@ -1,0 +1,62 @@
+name: Pattern test
+description: Which grey pattern, A to E, looks best on your monitor?
+title: "Pattern test: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying the [test disk](https://github.com/udoschneider/emugrey/tree/main/testdisk). Short answers are fine, in English or German.
+  - type: dropdown
+    id: machine
+    attributes:
+      label: 1. Machine
+      options: [ST, Mega ST, STE, Mega STE, Other (please say which under 5)]
+    validations:
+      required: true
+  - type: input
+    id: tos
+    attributes:
+      label: TOS version
+      placeholder: "for example 1.04"
+  - type: input
+    id: monitor
+    attributes:
+      label: Monitor
+      description: The exact model. For a flat screen, also the converter or cable.
+      placeholder: "for example SM124"
+    validations:
+      required: true
+  - type: dropdown
+    id: best
+    attributes:
+      label: 2. Which pattern would you use every day?
+      options: [A, B, C, D, E, None of them, I see no difference]
+    validations:
+      required: true
+  - type: checkboxes
+    id: unusable
+    attributes:
+      label: 3. Is one of them unusable for you?
+      description: Leave empty if none is.
+      options:
+        - label: A
+        - label: B
+        - label: C
+        - label: D
+        - label: E
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      placeholder: "for example flicker, stripes, crawling dots"
+  - type: textarea
+    id: programs
+    attributes:
+      label: 4. Which of your own programs did you try?
+      description: |
+        If something looked broken: what, and where? Only in grey, also in black and white (key 1 at the EmuGrey start screen), or also in your normal system? Photos are welcome.
+  - type: textarea
+    id: other
+    attributes:
+      label: 5. Anything else?
+      description: Light in the room, speed, trouble with starting, your opinion.

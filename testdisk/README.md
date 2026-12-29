@@ -29,7 +29,8 @@ picture is the average light of these three; the glow and flicker of a real moni
 | US | [emugrey-0.2-testdisk-us.st](https://github.com/udoschneider/emugrey/releases/download/v0.2/emugrey-0.2-testdisk-us.st) |
 
 The source is on the [release page](https://github.com/udoschneider/emugrey/releases/tag/v0.2). What to look for and what to tell us is
-in `README.TXT` on the disk; answers go to the [issues](https://github.com/udoschneider/emugrey/issues).
+in `README.TXT` on the disk; please answer
+[with this form](https://github.com/udoschneider/emugrey/issues/new?template=pattern-test.yml).
 
 ## What you need
 
