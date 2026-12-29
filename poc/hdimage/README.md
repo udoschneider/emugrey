@@ -11,7 +11,7 @@ every file back to compare. `files/` and `out/` are not in git: the programs bel
 | KANDINSK | Kandinsky 2.51, English, unregistered, with fonts and drawings |
 | GREYTEST | GREY4, SCROLL4 |
 | PICTURES | `TEST.GIF`, 256 greys |
-| 1STGUIDE, `1STGUIDE.ACC` | 1stGuide as desk accessory, and the test picture `GREY4.IMG` |
+| 1STGUIDE, `1STGUIDE.ACC` | 1stGuide as desk accessory, and the test pictures `GREY4.IMG` (four greys) and `GREY2.IMG` (the same in black and white), made by `mkximg.py` |
 | CPX, `XCONTROL.ACC`, `COPS.ACC`, `CONTROL.INF` | control panels with Atari's standard modules; they switch the blitter and 16 MHz |
 | SYSINFO, GEMBENCH, GB6 | system information and speed tests |
 | MEGASTE | switch a Mega STE to 16 or 8 MHz |
