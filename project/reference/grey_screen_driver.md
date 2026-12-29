@@ -21,7 +21,7 @@ For a word with planes A (first in memory, plane 0) and B, and the mask Mk of th
 | Scheme | Mask: the pixel belongs to screen | Note |
 | --- | --- | --- |
 | 1 | - | grey mode off, plain mono |
-| 2 | `(x + y) mod 3` | default, fastest; the user's choice on the SM124 |
+| 2 | `(x + y) mod 3` | default, fastest; the user's choice in the first test on the SM124. In real programs later: 7, then 2, then 6 |
 | 6 | 64x64 table, random but even | table from `emutos/mktables.py` |
 | 7 | `(x + z[y mod 64]) mod 3`, z steps by 1 or 2 at random | same script |
 

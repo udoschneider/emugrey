@@ -11,6 +11,7 @@ depends_on: [switch_pattern_at_runtime]
 | Thought | 2026-12-29 |
 | Backlog | 2026-12-29 |
 | Active  | 2026-12-29 |
+| Completed | 2026-12-29 |
 
 ## 2026-12-29: Split off from the cookie item
 
@@ -56,14 +57,35 @@ Built: `accessory/`, 16 KB. Tested in Hatari only. The assignment of the letters
 - **The marked button gives a hint after all:** right after the start, C is marked, which is the default. To be solved for the test
   disk: `project/workflow/backlog/20261229_pattern_test_disk.md`.
 
+## 2026-12-29: The user's verdict
+
+User: "In real scenarios they all kind of work ... but *I* do prefer A, C, E (in that order)".
+
+- Decoded: 7 (zigzag) first, then 2 (diagonal, the default), then 6 (irregular 64x64). These are the three built-in patterns.
+- B and D (3 and 5) are usable too, but not preferred.
+- This differs from the first test on the SM124, where 2 looked best. The default is unchanged; changing it would be an item of its own.
+- Not stated: monitor, picture and program, and whether anything flickered or went wrong while switching.
+
+## 2026-12-29: Completed
+
+- Live switch and messages: verified in Hatari, see the implementation notes.
+- Real machine: the user confirmed the comparison of all five patterns on the same picture on the SM124, with switching free of
+  glitches, and asked to close the item. Verdict: see above. This answers the points listed there as not stated, except the picture and
+  the program.
+- Neutral names: met by the letters. The remaining hint, C marked right after the start, moved to
+  `project/workflow/backlog/20261229_pattern_test_disk.md`.
+- Out of scope: nothing of it was built.
+- Still open: whether the accessory goes into the releases.
+- Intervention level: none.
+
 ## Acceptance criteria
 
-- [ ] **Live switch:** with a picture open in Kandinsky, the accessory switches between all five patterns in any order. The program
+- [x] **Live switch:** with a picture open in Kandinsky, the accessory switches between all five patterns in any order. The program
   keeps running, and the same part of the picture stays on screen.
-- [ ] **Neutral names:** the window shows A to E and marks the active one; nothing tells which is the default. The assignment is
+- [x] **Neutral names:** the window shows A to E and marks the active one; nothing tells which is the default. The assignment is
   written down in the project.
-- [ ] **Clear messages:** it says so when EmuGrey is not running, and when plain mono is active; it changes nothing then.
-- [ ] **Real machine:** the user has compared all five patterns on the same picture on the SM124, and the verdict is recorded.
+- [x] **Clear messages:** it says so when EmuGrey is not running, and when plain mono is active; it changes nothing then.
+- [x] **Real machine:** the user has compared all five patterns on the same picture on the SM124, and the verdict is recorded.
 
 ## Out of scope
 
