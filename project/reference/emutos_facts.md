@@ -44,6 +44,7 @@ See `project/lessons.md` § "A ROM built today starts the STE's clock today".
 1. Build `out/{rom,prg}-{us,uk,de}`, run the checks, compare the switch-off build.
 2. `emutos/release.sh <version>` packs the ROMs, the programs and the patched source. It stops if the patch file is not
    up to date, and its list of changes in the source package carries a fixed date: update it.
+   It also takes the test floppies from `testdisk/out/`, built from the same programs, and our own sources from HEAD: commit first.
 3. Unpack the source package and build one ROM from it: it must be identical.
 4. `gh release create`, then download everything again and check `SHA256SUMS.txt`.
 

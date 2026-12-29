@@ -25,6 +25,9 @@ At the start screen press 1 for plain black and white, or 2, 6 or 7 for
 four greys in three different patterns. 2 is the default. Hold Shift to
 pause the screen.
 
+To switch the patterns while programs run, copy EMUGREY.ACC from the test
+disk on the release page to the top folder of the drive you start from.
+
 Hatari:
   hatari --machine ste --memsize 4 --monitor mono --vsync on --tos emugrey-us.img
 

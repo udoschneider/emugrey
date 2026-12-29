@@ -35,6 +35,9 @@ At the start screen press 1 for plain black and white, or 2, 6 or 7 for
 four greys in three different patterns. 2 is the default. Hold Shift to
 pause the screen.
 
+To switch the patterns while programs run, copy EMUGREY.ACC from the test
+disk on the release page to the top folder of the drive you start from.
+
 To remove it, delete EMUTOS.PRG or rename it to EMUTOS.PRX. If the machine
 does not start properly, start it from a floppy without the hard disk, or
 hold the key that makes your hard disk driver skip the AUTO folder.

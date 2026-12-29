@@ -20,6 +20,17 @@ The monitor really shows these three pictures in turn, 71 pictures a second:
 *Click a picture for its full size; scaled down, the fine patterns look wrong. Recorded in the Hatari emulator, with C chosen. The first
 picture is the average light of these three; the glow and flicker of a real monitor are missing.*
 
+## Download
+
+| Keyboard | Floppy image, 720 KB |
+| --- | --- |
+| German | [emugrey-0.2-testdisk-de.st](https://github.com/udoschneider/emugrey/releases/download/v0.2/emugrey-0.2-testdisk-de.st) |
+| UK | [emugrey-0.2-testdisk-uk.st](https://github.com/udoschneider/emugrey/releases/download/v0.2/emugrey-0.2-testdisk-uk.st) |
+| US | [emugrey-0.2-testdisk-us.st](https://github.com/udoschneider/emugrey/releases/download/v0.2/emugrey-0.2-testdisk-us.st) |
+
+The source is on the [release page](https://github.com/udoschneider/emugrey/releases/tag/v0.2). What to look for and what to tell us is
+in `README.TXT` on the disk; answers go to the [issues](https://github.com/udoschneider/emugrey/issues).
+
 ## What you need
 
 - An ST, STE or Mega STE with at least 1 MB, a double-sided drive, and a **real monochrome monitor**. An emulator shows whether the disk works, but not how the
@@ -102,7 +113,8 @@ Look at the same picture in three systems. That shows where the fault comes from
 
 ## What has been tested
 
-- **Real machines:** started from floppy on a 1040STE (TOS 1.62) and a 1040ST (TOS 1.04).
+- **Real machines:** started from floppy on a 1040STE (TOS 1.62) and a 1040ST (TOS 1.04), with an earlier build of
+  the German disk. The disks of release 0.2 have only run in Hatari so far.
 - **Hatari:** ST with 1 MB and STE; all five patterns compared with the expected picture, pixel by pixel; with a hard disk, with and
   without A; `EMUTOS.PRG` started by hand. An unmodified EmuTOS stood in for Atari's TOS.
 - **Not tested:** a real hard disk that starts first with its own driver.

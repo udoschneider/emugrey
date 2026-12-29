@@ -142,6 +142,13 @@ TOS 1.04 UK in Hatari, image from the page the user named; not in the repository
 
 Reported by the user: https://github.com/emutos/emutos/issues/86
 
+## 2026-12-29: Release 0.2 and place for the answers
+
+- Decided by the user: publish the three floppies in release 0.2, with ROMs, AUTO programs and source; answers go to the GitHub
+  issues, with a form to follow, and replies in the forum thread count too.
+- The source package now also holds the accessory, the viewer and the script for the floppy.
+- Still open: this build on a real machine, the form, the post, the German web page.
+
 ## Acceptance criteria
 
 - [ ] **Boots:** the floppy image starts in Hatari on an ST and an STE and on the user's 1040STE, to a grey desktop with the accessory.

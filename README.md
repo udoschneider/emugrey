@@ -74,8 +74,12 @@ From the [releases page](https://github.com/udoschneider/emugrey/releases), in E
 | --- | --- | --- |
 | `auto` | ST, STE, Mega STE | `EMUTOS.PRG` for the AUTO folder. The easiest way: nothing is changed in the machine |
 | `rom` | STE, Mega STE, Hatari | 256 KB ROM image. Starts once instead of twice and leaves more memory free |
+| `testdisk` | ST, STE, Mega STE | 720 KB floppy image, ready to start, with an [accessory](accessory/) that switches between five patterns |
 
 An ordinary ST has only 192 KB of ROM, so it would need a ROM board. Take `auto` there.
+
+**Which pattern looks best on your monitor?** The [test disk](testdisk/) is for finding that out, and answers are welcome.
+Download it for your keyboard: [German](https://github.com/udoschneider/emugrey/releases/download/v0.2/emugrey-0.2-testdisk-de.st), [UK](https://github.com/udoschneider/emugrey/releases/download/v0.2/emugrey-0.2-testdisk-uk.st), [US](https://github.com/udoschneider/emugrey/releases/download/v0.2/emugrey-0.2-testdisk-us.st).
 
 ## Building
 
