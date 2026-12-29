@@ -24,6 +24,7 @@ Not tried on real hardware: our ROM images, the English versions.
   `adjust_mono_values()` overwrites it. With a local copy of the three values in `set_color()`, the answers and the
   outlines are as in TOS 1.04. Grey mode was not affected. Fixed in our patch, so our mode 1 is right;
   report for the EmuTOS team: `emutos/upstream/mono-vq_color/`, sent as https://github.com/emutos/emutos/issues/86.
+  Fixed there on 2026-12-29 (https://github.com/emutos/emutos/commit/e970bd4b847c272124e5b1cab719b0de650b5b5e), after EmuTOS 1.4; our patch is still needed for 1.4.
 - The short dashes in the picture are Kandinsky's Bezier tangents (View menu), not a fault.
 - To open it: `^23 :747.GEM 28 @3 ^24 :747.GEM 28 @6 ar38 au10 D,d7` after the start of Kandinsky; the first dialog only asks for a template.
 

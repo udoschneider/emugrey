@@ -56,8 +56,7 @@ The three patterns decide which pixels take turns. This is light grey on one of 
 
 ![Patterns 2, 6 and 7, enlarged](docs/images/patterns.png)
 
-The choice is not saved. On a real SM124, 2 looked best to the author. The numbers come from the first [pattern test](poc/grey4/), which compared seven of them on a
-real SM124.
+The choice is not saved. The numbers come from the first [pattern test](poc/grey4/), which compared seven of them on a real SM124.
 
 ## What you need
 
