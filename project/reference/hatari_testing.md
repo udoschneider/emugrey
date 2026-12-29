@@ -40,6 +40,7 @@ BOOTKEYS=2 emutos/test/run.sh $OUT guide $D "al35 au24 @1 ad6 ai1 @3 ar24 ad16 a
 | Kandinsky, open; then delete all | `28 28 28 ^23 :FARBTEST.GEM 28 @3 28 @4`; add `^30 @2 83 @3` | autostart |
 | Text console with DIR | `^21 @2 :dir 28 @1`, with `CURSOR=4,row`; after three DIR on `greyhd-grey6.img` the row is 15 | desktop |
 | Switching patterns: `emutos/test/GREYSET.PRG`, keys in `greyset.c` | `m ar30 ad20 @1 3 @2` with `SCHEME=3`: switches while the pointer moves, ends with 3 | autostart |
+| Accessory in Kandinsky, button A | Kandinsky as above without deleting, then `al35 au24 @1 ad6 ai1 @2 ar44 ad37 ai1 @3`, `SCHEME=7`; the disk must have no other accessory | autostart |
 | Start screen, held | `hold @3`, 0 seconds wait | - |
 | Speed test | none, 22 seconds wait | autostart |
 
@@ -70,8 +71,10 @@ EMUTOS=$PWD/emutos/out/prg-de/emutosde.prg poc/hdimage/build.sh /tmp/tx.img /tmp
   programs, type the real name.
 - **`keypress`:** a single character is that character, more digits are a scan code. `08` and `09` fail (read as octal).
 - **Hatari 2.6.1 has no command to move the mouse.** `run.sh` uses EmuTOS's own keys: Alt+arrow moves 8 pixels, Alt+Insert
-  clicks. The pointer starts at 320,200.
+  clicks, `D,l20,u10` drags. The pointer starts at 320,200.
 - **Not more than about 5 emulators at once** on 6 cores. Ten made programs miss their time and look broken.
+- **Keys go to the top window.** With our accessory on top, Kandinsky gets no Control+Q; click on its window first.
+- **`BOOTKEYS` may reach the program** if it starts quickly. Leave them out with an EmuTOS that has no start choice.
 - **PASS with the wrong program:** a plain desktop also passes. Look at the picture to see that the program had started.
 - **A test must be able to fail.** The first desktop tests passed because the mouse had not moved at all.
 - **`--vsync on`** when watching by eye, or the greys flicker irregularly.

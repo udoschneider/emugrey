@@ -49,6 +49,12 @@ and 67 %). Made by `poc/hdimage/mkximg.py <file> 2`. In 1stGuide in Hatari: both
 
 The user accepted Should Have and the five criteria below.
 
+## 2026-12-29: Found while building the accessory
+
+- The accessory marks the active pattern, so right after the start testers see which one is the default. Ideas: the accessory chooses
+  a random one at the start of the test disk, or marks nothing until the first click.
+- The assignment of the letters is public, in `accessory/README.md` and in the source. Testers are asked not to read it.
+
 ## Acceptance criteria
 
 - [ ] **Boots:** the floppy image starts in Hatari on an ST and an STE and on the user's 1040STE, to a grey desktop with the accessory.
