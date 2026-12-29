@@ -9,6 +9,8 @@ priority: Should Have
 | ------- | ---------- |
 | Thought | 2026-12-29 |
 | Backlog | 2026-12-29 |
+| Active  | 2026-12-29 |
+| Completed | 2026-12-29 |
 
 ## 2026-12-29: Initial thought
 
@@ -87,15 +89,47 @@ first test, and in their usual programs instead of `GREY4.PRG`. So "patterns sup
 - To be decided when building: one function or two, and what "current pattern" says while a supplied one is active.
 - "Interface" and "Correct picture" extended, "Bad table" added; the others are unchanged.
 
+## 2026-12-29: Moved to active
+
+The user confirmed the criteria below as still accurate, and asked to start building.
+
+## 2026-12-29: Implementation notes
+
+Built and tested in Hatari; not yet on a real machine. Design: `project/reference/grey_screen_driver.md` § "The cookie".
+
+- **Decided:** cookie `EGry`; one function `set(pattern, table)`; supplied patterns have numbers from 256 on, chosen by the caller, and are
+  reported as the current one. An overlapping table is cleaned, not refused.
+- **Size:** 244 bytes. Free in the 256 KB ROMs: German 1,660, US and UK 2,744. Switched off: byte-identical to an EmuTOS 1.4 built
+  the same day (German program).
+- **Time per switch** (STE, 8 MHz): 0.17 s to 2, 0.26 s to 6.
+
+| Test with `emutos/test/greyset.c` (0 wrong pixels in all) | Machine |
+| --- | --- |
+| 6; 6 7; 3; 7 5: built-in and supplied in turn | STE, program |
+| table with overlaps: right greys; without the cleaning 18,074 wrong pixels | STE, program |
+| 12 wrong calls: all refused, pattern unchanged | STE, program |
+| switch while the VDI draws into other memory | STE, program; ST, US ROM |
+| hundreds of switches while the pointer moves, ending with 2, 3, 6, 7 | STE, Mega STE, ST, program |
+| the same, ending with 5; 6 3 | STE, German ROM; Mega STE, UK ROM |
+| plain mono: -1, nothing changed | STE, program |
+| Texel, Kandinsky and 1stGuide with 7, 2 and 6 from the start screen, as before | STE, program |
+
+## 2026-12-29: Completed
+
+- All five criteria verified in Hatari, see the implementation notes. The user agreed to close the item.
+- Out of scope: nothing of it was built.
+- Not on a real machine yet; the accessory's criterion "Real machine" covers that.
+- Intervention level: none.
+
 ## Acceptance criteria
 
-- [ ] **Interface:** a test program finds the cookie, reads the current pattern, and switches between 2, 6, 7 and a pattern it
+- [x] **Interface:** a test program finds the cookie, reads the current pattern, and switches between 2, 6, 7 and a pattern it
   supplies itself, in any order.
-- [ ] **Correct picture:** after each switch, the Hatari frame check shows 0 wrong pixels for the new pattern, supplied ones
+- [x] **Correct picture:** after each switch, the Hatari frame check shows 0 wrong pixels for the new pattern, supplied ones
   included, also when the mouse is moved during the switch.
-- [ ] **Bad table:** a table that gives a pixel to two screens cannot produce wrong greys.
-- [ ] **Safe refusal:** in plain mono, `set()` returns an error and changes nothing.
-- [ ] **It fits:** the US, UK and German 256 KB ROMs build without removing more features. With `CONF_WITH_GREY_SCREEN` off, the
+- [x] **Bad table:** a table that gives a pixel to two screens cannot produce wrong greys.
+- [x] **Safe refusal:** in plain mono, `set()` returns an error and changes nothing.
+- [x] **It fits:** the US, UK and German 256 KB ROMs build without removing more features. With `CONF_WITH_GREY_SCREEN` off, the
   build is still byte-identical to EmuTOS 1.4.
 
 ## Out of scope

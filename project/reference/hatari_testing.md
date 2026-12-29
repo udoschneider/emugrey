@@ -39,6 +39,7 @@ BOOTKEYS=2 emutos/test/run.sh $OUT guide $D "al35 au24 @1 ad6 ai1 @3 ar24 ad16 a
 | Texel, edit | `28 ^24 :BALMER.TXL 28 @4 28 @2 :123 28 @2` | autostart |
 | Kandinsky, open; then delete all | `28 28 28 ^23 :FARBTEST.GEM 28 @3 28 @4`; add `^30 @2 83 @3` | autostart |
 | Text console with DIR | `^21 @2 :dir 28 @1`, with `CURSOR=4,row`; after three DIR on `greyhd-grey6.img` the row is 15 | desktop |
+| Switching patterns: `emutos/test/GREYSET.PRG`, keys in `greyset.c` | `m ar30 ad20 @1 3 @2` with `SCHEME=3`: switches while the pointer moves, ends with 3 | autostart |
 | Start screen, held | `hold @3`, 0 seconds wait | - |
 | Speed test | none, 22 seconds wait | autostart |
 
@@ -71,6 +72,7 @@ EMUTOS=$PWD/emutos/out/prg-de/emutosde.prg poc/hdimage/build.sh /tmp/tx.img /tmp
 - **Hatari 2.6.1 has no command to move the mouse.** `run.sh` uses EmuTOS's own keys: Alt+arrow moves 8 pixels, Alt+Insert
   clicks. The pointer starts at 320,200.
 - **Not more than about 5 emulators at once** on 6 cores. Ten made programs miss their time and look broken.
+- **PASS with the wrong program:** a plain desktop also passes. Look at the picture to see that the program had started.
 - **A test must be able to fail.** The first desktop tests passed because the mouse had not moved at all.
 - **`--vsync on`** when watching by eye, or the greys flicker irregularly.
 - **`--vdi-planes 2` is no substitute** for our driver: Texel's WDIALOG crashes EmuTOS there, probably through nested VDI calls.

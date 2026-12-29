@@ -14,7 +14,7 @@ depends_on: [switch_pattern_at_runtime]
 ## 2026-12-29: Split off from the cookie item
 
 At the user's request, the accessory is an item of its own. The questioning and critical rounds were held for both parts together;
-see `project/workflow/backlog/20261229_switch_pattern_at_runtime.md`, which adds the cookie and `set(pattern)` to EmuTOS.
+see `project/workflow/completed/20261229_switch_pattern_at_runtime.md`, which adds the cookie and `set(pattern)` to EmuTOS.
 
 **Need.** The user wants to compare patterns 2, 6 and 7 on the same part of a picture, e.g. in Kandinsky. A reboot for each pattern
 makes that very hard.

@@ -13,7 +13,7 @@ Commands to build are in `emutos/README.md`.
 ## Room in the 256 KB ROM
 
 - With the grey mode the German ROM is 840 bytes too big. `CONF_WITH_NOVA=0` (Nova graphics cards) saves about 2.7 KB.
-- Free after that: 1,904 bytes in German, 2,988 in US and UK. More features may need another cut.
+- Free after that: 1,660 bytes in German, 2,744 in US and UK (244 went to the `EGry` cookie). More features may need another cut.
 - Leaving out BIOS extensions saves only 44 bytes.
 - `ALWAYS_SHOW_INITINFO=1` shows the start screen after a reset too. The program version does so by default.
 

@@ -27,7 +27,7 @@ A reference doc extracted before there is anything to synthesize is just a lesso
 ## grey_screen_driver.md
 
 **Topic:** Design of the four-grey screen inside EmuTOS
-**Covers:** Merge formula and patterns, memory layout with addresses, which code updates the visible screens, what programs see, known limits, and the ideas that were tried and dropped with the reason.
+**Covers:** Merge formula and patterns, memory layout with addresses, which code updates the visible screens, what programs see, the `EGry` cookie for switching patterns, known limits, and the ideas that were tried and dropped with the reason.
 **Consult when:** changing the patch, a program shows wrong or missing pixels, or before proposing a different approach (blitter, NVDI, resident program).
 
 ## grey_screen_speed.md

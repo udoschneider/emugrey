@@ -22,5 +22,12 @@ to `src/bios/greytab.h`. A 256 KB ROM image:
 
 Without `CONF_WITH_NOVA=0` (support for Nova graphics cards) it is 840 bytes too big.
 
+## Switching patterns while programs run
+
+`emugrey.h` describes the `EGry` cookie for programs. `greyextra.h` (also from `mktables.py`) has two more patterns to supply.
+`test/greyset.c` tests all of it; build it in `emutos/`:
+
+    podman run --rm --userns=keep-id -v "$PWD":/w -w /w/test emugrey-emutos m68k-atari-mint-gcc -O2 -Wall -s greyset.c -o GREYSET.PRG -lgem
+
 `./release.sh 0.1.1` packs `out/rom-us`, `rom-uk`, `rom-de`, `prg-us`, `prg-uk` and `prg-de` (built as above) and the source
 for a release. `release-rom.txt` and `release-auto.txt` are the instructions that go into the packages.

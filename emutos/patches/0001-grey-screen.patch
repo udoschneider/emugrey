@@ -314,10 +314,10 @@ index 0000000..d99598e
 +#endif /* CONF_WITH_GREY_SCREEN */
 diff --git a/bios/greyscr.c b/bios/greyscr.c
 new file mode 100644
-index 0000000..c47f8c4
+index 0000000..0ac15f1
 --- /dev/null
 +++ b/bios/greyscr.c
-@@ -0,0 +1,434 @@
+@@ -0,0 +1,491 @@
 +/*
 + * greyscr.c - four greys on the ST monochrome monitor
 + *
@@ -345,6 +345,9 @@ index 0000000..c47f8c4
 + *      GREY_SPREAD     a table of 64x64 pixels, irregular but even
 + *      GREY_ZIGZAG     like GREY_DIAGONAL, but shifted irregularly per line
 + *
++ * A program can change the scheme, or supply its own table, through the
++ * function in GREY_INFO, which it finds with a cookie.
++ *
 + * Whoever changes the hidden screen must have the visible ones rebuilt:
 + *  . the VDI and Line-A mark the changed areas, which are rebuilt when the
 + *    call ends
@@ -359,6 +362,7 @@ index 0000000..c47f8c4
 +
 +#include "asm.h"
 +#include "biosext.h"
++#include "cookie.h"
 +#include "has.h"
 +#include "intmath.h"
 +#include "lineavars.h"
@@ -384,7 +388,7 @@ index 0000000..c47f8c4
 +
 +UWORD grey_possible;
 +UWORD grey_mode;
-+UWORD grey_scheme;
++GREY_INFO grey_info;                    /* contains grey_scheme */
 +UWORD grey_active;
 +volatile UWORD grey_busy;
 +UWORD grey_palette[16];
@@ -417,6 +421,8 @@ index 0000000..c47f8c4
 +/* masks[n] has the pixels with x mod 3 == n; repeated to allow any start */
 +static const UWORD masks[5] = { 0x9249, 0x4924, 0x2492, 0x9249, 0x4924 };
 +
++static LONG set_pattern(LONG pattern, const UWORD *supplied);
++
 +
 +/*
 + * decide if we can offer the grey mode
@@ -427,6 +433,14 @@ index 0000000..c47f8c4
 +    grey_possible = !HAS_VIDEL && !HAS_TT_SHIFTER && (get_monitor_type() == MON_MONO);
 +    grey_mode = grey_possible;
 +    grey_scheme = grey_mode ? GREY_DIAGONAL : GREY_OFF;
++
++    if (grey_possible)
++    {
++        grey_info.version = GREY_INFO_VERSION;
++        grey_info.builtin = (1UL<<GREY_DIAGONAL) | (1UL<<GREY_SPREAD) | (1UL<<GREY_ZIGZAG);
++        grey_info.set = set_pattern;
++        cookie_add(COOKIE_GREY, (ULONG)&grey_info);
++    }
 +}
 +
 +
@@ -470,9 +484,10 @@ index 0000000..c47f8c4
 +
 +
 +/*
-+ * build the table for GREY_SPREAD or GREY_ZIGZAG
++ * build the table: from source, which looks like spread_table, or for
++ * GREY_ZIGZAG if source is NULL
 + */
-+static void build_table(WORD scheme)
++static void build_table(const UWORD *source)
 +{
 +    UWORD *p = table;
 +    UWORD m0, m1;
@@ -482,10 +497,10 @@ index 0000000..c47f8c4
 +    {
 +        for (col = 0; col < GREY_WIDTH/16; col++)
 +        {
-+            if (scheme == GREY_SPREAD)
++            if (source)
 +            {
-+                m0 = spread_table[y][col&3];
-+                m1 = spread_table[y][(col&3)+4];
++                m0 = source[col&3];
++                m1 = source[(col&3)+4] & ~m0;   /* never in two screens */
 +            }
 +            else
 +            {
@@ -498,6 +513,8 @@ index 0000000..c47f8c4
 +            *p++ = m1;
 +            *p++ = ~(m0 | m1);
 +        }
++        if (source)
++            source += 8;
 +    }
 +}
 +
@@ -521,7 +538,7 @@ index 0000000..c47f8c4
 +    }
 +
 +    if (scheme != GREY_DIAGONAL)
-+        build_table(scheme);
++        build_table((scheme == GREY_SPREAD) ? spread_table[0] : NULL);
 +    grey_mode = TRUE;
 +    grey_active = TRUE;
 +
@@ -556,6 +573,46 @@ index 0000000..c47f8c4
 +        }
 +    }
 +    grey_busy--;
++}
++
++
++/*
++ * change the scheme while programs are running; see GREY_INFO
++ *
++ * pattern is a built-in one, or GREY_SUPPLIED and up for the one in supplied:
++ * 64 lines of 4 words for screen 0 and 4 for screen 1. this is not needed
++ * any more after the call. returns 0, or -1 if nothing was changed
++ *
++ * unlike grey_set_scheme(), this leaves the hidden screen, Line-A and the
++ * console alone. it does not depend on v_bas_ad either
++ */
++static LONG set_pattern(LONG pattern, const UWORD *supplied)
++{
++    static const AREA all = { 0, 0, GREY_WIDTH/16-1, GREY_HEIGHT-1 };
++
++    if (!grey_active || grey_busy)
++        return -1;
++
++    if ((pattern >= GREY_SUPPLIED) && (pattern <= 0x7fff))
++    {
++        if (!supplied || ((ULONG)supplied & 1))
++            return -1;
++    }
++    else if (pattern == GREY_SPREAD)
++        supplied = spread_table[0];
++    else if ((pattern == GREY_DIAGONAL) || (pattern == GREY_ZIGZAG))
++        supplied = NULL;
++    else
++        return -1;
++
++    grey_busy++;        /* interrupts must not use a half-built table */
++    if (pattern != GREY_DIAGONAL)
++        build_table(supplied);
++    grey_scheme = pattern;
++    rebuild(&all);
++    grey_busy--;
++
++    return 0;
 +}
 +
 +
@@ -993,7 +1050,7 @@ index 752a10f..a0a9b11 100644
          rts
  
 diff --git a/bios/screen.c b/bios/screen.c
-index 48e9cc8..a81a186 100644
+index 48e9cc8..40131fc 100644
 --- a/bios/screen.c
 +++ b/bios/screen.c
 @@ -37,6 +37,7 @@
@@ -1030,17 +1087,18 @@ index 48e9cc8..a81a186 100644
  #if CONF_WITH_VIDEL
      video_ram_size = vram_size;     /* these are used by Srealloc() */
      video_ram_addr = screen_start;
-@@ -667,6 +680,9 @@ void screen_init_address(void)
+@@ -667,6 +680,10 @@ void screen_init_address(void)
  void set_rez_hacked(void)
  {
      rez_was_hacked = TRUE;
 +#if CONF_WITH_GREY_SCREEN
 +    grey_possible = grey_mode = grey_active = FALSE;
++    grey_scheme = GREY_OFF;
 +#endif
  
      set_screen_shift();     /* set shift amount for screen address calc */
      vt52_init();            /* initialize the vt52 console */
-@@ -754,6 +770,11 @@ ULONG calc_vram_size(void)
+@@ -754,6 +771,11 @@ ULONG calc_vram_size(void)
  
      vram_size = (ULONG)BYTES_LIN * V_REZ_VT;
  
@@ -1052,7 +1110,7 @@ index 48e9cc8..a81a186 100644
      /* TT TOS allocates 256 bytes more than actually needed. */
      if (HAS_TT_SHIFTER)
          return vram_size + EXTRA_VRAM_SIZE;
-@@ -780,6 +801,11 @@ static void shifter_get_current_mode_info(UWORD *planes, UWORD *hz_rez, UWORD *v
+@@ -780,6 +802,11 @@ static void shifter_get_current_mode_info(UWORD *planes, UWORD *hz_rez, UWORD *v
      *planes = vmode_table[vmode].planes;
      *hz_rez = vmode_table[vmode].hz_rez;
      *vt_rez = vmode_table[vmode].vt_rez;
@@ -1064,7 +1122,7 @@ index 48e9cc8..a81a186 100644
  }
  
  static void atari_get_current_mode_info(UWORD *planes, UWORD *hz_rez, UWORD *vt_rez)
-@@ -839,6 +865,10 @@ WORD get_palette(void)
+@@ -839,6 +866,10 @@ WORD get_palette(void)
      case ST_HIGH:
  #if CONF_WITH_TT_SHIFTER
      case TT_HIGH:
@@ -1075,7 +1133,7 @@ index 48e9cc8..a81a186 100644
  #endif
          return 2;
      case ST_LOW:
-@@ -904,6 +934,12 @@ static const UBYTE *atari_physbase(void)
+@@ -904,6 +935,12 @@ static const UBYTE *atari_physbase(void)
  {
      ULONG addr;
  
@@ -1088,7 +1146,7 @@ index 48e9cc8..a81a186 100644
  #if CONF_WITH_NOVA
      if (HAS_NOVA && rez_was_hacked) {
          /* Nova/Vofa present and in use? Return its screen memory */
-@@ -924,6 +960,11 @@ static const UBYTE *atari_physbase(void)
+@@ -924,6 +961,11 @@ static const UBYTE *atari_physbase(void)
  
  static void atari_setphys(const UBYTE *addr)
  {
@@ -1100,7 +1158,7 @@ index 48e9cc8..a81a186 100644
      *(volatile UBYTE *) VIDEOBASE_ADDR_HI = ((ULONG) addr) >> 16;
      *(volatile UBYTE *) VIDEOBASE_ADDR_MID = ((ULONG) addr) >> 8;
  
-@@ -1005,6 +1046,12 @@ static WORD atari_setcolor(WORD colorNum, WORD color)
+@@ -1005,6 +1047,12 @@ static WORD atari_setcolor(WORD colorNum, WORD color)
      WORD mask;
      volatile WORD *palette = (WORD *) ST_PALETTE_REGS;
  
@@ -1113,7 +1171,7 @@ index 48e9cc8..a81a186 100644
      KDEBUG(("Setcolor(0x%04x, 0x%04x)\n", colorNum, color));
  
      colorNum &= 0x000f;         /* just like real TOS */
-@@ -1151,6 +1198,31 @@ WORD setscreen(UBYTE *logLoc, const UBYTE *physLoc, WORD rez, WORD videlmode)
+@@ -1151,6 +1199,31 @@ WORD setscreen(UBYTE *logLoc, const UBYTE *physLoc, WORD rez, WORD videlmode)
      return oldmode;
  }
  
@@ -1270,12 +1328,24 @@ index ff7e934..72df5cc 100644
  # if CONF_WITH_TT_SHIFTER
  #  error CONF_WITH_TT_SHIFTER requires CONF_WITH_ATARI_VIDEO.
  # endif
+diff --git a/include/cookie.h b/include/cookie.h
+index b670a17..696f015 100644
+--- a/include/cookie.h
++++ b/include/cookie.h
+@@ -42,6 +42,7 @@ struct cookie {
+ #define COOKIE__5MS     0x5f354d53L
+ #define COOKIE_NVDI     0x4e564449L
+ #define COOKIE_SCSIDRIV 0x53435349L
++#define COOKIE_GREY     0x45477279L     /* EGry */
+ 
+ /*
+  * values of _MCH cookie
 diff --git a/include/greyscr.h b/include/greyscr.h
 new file mode 100644
-index 0000000..1591f93
+index 0000000..82fe4ce
 --- /dev/null
 +++ b/include/greyscr.h
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,88 @@
 +/*
 + * greyscr.h - four greys on the ST monochrome monitor
 + *
@@ -1310,7 +1380,24 @@ index 0000000..1591f93
 +#define GREY_SPREAD     6
 +#define GREY_ZIGZAG     7
 +
-+extern UWORD grey_scheme;
++/*
++ * what the 'EGry' cookie points to; the cookie exists if grey_possible is set
++ *
++ * programs may read the variables, and call set() in supervisor mode, but not
++ * from an interrupt. arguments are passed on the stack, as 32-bit values
++ */
++typedef struct {
++    UWORD version;              /* GREY_INFO_VERSION */
++    UWORD pattern;              /* in use now; GREY_OFF: cannot be changed */
++    ULONG builtin;              /* bit n is set if pattern n is built in */
++    LONG (*set)(LONG pattern, const UWORD *table);
++} GREY_INFO;
++
++#define GREY_INFO_VERSION   1
++#define GREY_SUPPLIED   256     /* and up: numbers for patterns with a table */
++
++extern GREY_INFO grey_info;
++#define grey_scheme grey_info.pattern
 +void grey_select(WORD scheme);  /* in screen.c, clears the screen */
 +UBYTE *grey_set_scheme(WORD scheme);
 +

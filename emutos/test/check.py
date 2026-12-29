@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """check.py <raw gray frames> <memory dump of the hidden screen> <picture.pgm> [cursor column,row] [scheme]
-Scheme: 2 (default), 6, 7, or 1 for plain mono, where the dump is the 32000 bytes of that screen.
+Scheme: 2 (default), 6, 7, 3 and 5 (supplied by a program), or 1 for plain mono, where the dump is the 32000 bytes of that screen.
 With a cursor position (text cells), that cell may also be inverted: the blinking text cursor.
 Every recorded frame must be one of the three screens computed here pixel by pixel from the hidden
 screen, shown in the order 0, 1, 2. Also writes what the eye should see: the average of three frames."""
@@ -11,7 +11,7 @@ scheme = int(sys.argv[5]) if len(sys.argv) > 5 and sys.argv[5] else 2
 if scheme == 1:     # as if both planes were the same
     m = b"".join(m[i:i + 2] * 2 for i in range(0, 32000, 2))
 assert len(m) == 64000
-if scheme > 2:
+if scheme not in (1, 2):
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     from mktables import phases
     phase = phases()[scheme]

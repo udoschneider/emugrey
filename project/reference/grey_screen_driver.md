@@ -69,6 +69,21 @@ New VDI drawing code must call `grey_mark()`, or its output stays invisible.
   greys do not follow them yet (`thoughts/20261228_grey_program_colours.md`).
 - Default pens 2 and 3 are set to 333 and 667 per mille; in EmuTOS they would be red and green.
 
+## The cookie
+
+`EGry` points to a small structure (`emutos/emugrey.h`, for programs): version, current pattern, built-in patterns, and
+`set(pattern, table)`. It exists if the machine can show greys, also when plain mono was chosen; then the pattern is 1 and `set()` fails.
+
+- **Built in:** 2, 6, 7. **Supplied by the caller:** any number from 256 on, with a table of 64 lines, 1 KB, as `spread_table`. It is
+  expanded into the driver's mask table, so the caller's memory is not needed afterwards. 3 and 5 of the first test are in
+  `emutos/greyextra.h`.
+- A pixel given to two screens belongs to screen 0, so a bad table cannot make wrong greys.
+- `set()` holds `grey_busy` while it builds the table and all three screens: 0.17 s to pattern 2, 0.26 s to a table (STE, 8 MHz, Hatari).
+  The pointer stands still that long. It fails if `grey_busy` is already set, i.e. when called from an interrupt at a bad moment.
+- It works on the hidden screen directly, so it does not matter where `v_bas_ad` points.
+- Why no XBIOS call: `Setscreen` changes resolutions and resets Line-A, `EsetGray` is a TT call, and a new number is not ours to take.
+- `EGry` is not among the 632 names in the list of tos.hyp (December 2026).
+
 ## Known limits
 
 - A program that writes to screen memory in mono format shows garbage. Answer: plain mono at start-up, agreed with the user.
@@ -76,7 +91,8 @@ New VDI drawing code must call `grey_mark()`, or its output stays invisible.
   (`thoughts/20261228_redraw_key.md`).
 - A program that blocks interrupts for longer than a frame stops the cycle. GB6 seems to do so in its RAM test.
 - To the eye, one third of the light looks like about 60 % grey, so the levels are not evenly spaced.
-- `grey_select()` changes the number of planes, so it only works before the VDI is in use: at the start screen.
+- `grey_select()` changes the number of planes, so it only works before the VDI is in use: at the start screen. Between the grey
+  patterns, programs can switch at any time, see "The cookie".
 
 ## Rules for the source
 
