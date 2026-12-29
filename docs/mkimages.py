@@ -2,11 +2,13 @@
 """Make the pictures for README.md from frames that emutos/test/run.sh recorded with KEEP_RAW=1.
 
 Usage: mkimages.py <folder with p1.raw p2.raw p6.raw p7.raw menu.raw> <out dir>
+       mkimages.py <folder with viewer.raw> <out dir> testdisk     (for testdisk/README.md)
 Merged pictures: mean light of three consecutive frames, sRGB encoded. Nothing is drawn or retouched.
 """
 import os, struct, sys, zlib
 W, H = 640, 400
 src, out = sys.argv[1:3]
+TESTDISK = sys.argv[3:] == ["testdisk"]
 
 
 def srgb(v):
@@ -43,6 +45,12 @@ def zoom(parts, x0, y0, w, h, s, gap=8):
     return len(rows[0]), len(rows), b"".join(rows)
 
 
+if TESTDISK:
+    v = frames("viewer")
+    for i, f in enumerate(v):
+        png("testdisk-screen%d" % (i + 1), W, H, f)
+    png("testdisk", W, H, merge(v))
+    sys.exit()
 f2 = frames("p2")
 for i, f in enumerate(f2):
     png("screen%d" % (i + 1), W, H, f)

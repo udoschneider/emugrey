@@ -8,9 +8,24 @@ The programs are in `poc/hdimage/files/`, which is **not in git**: keep a backup
 | Machine | Used for |
 | --- | --- |
 | 1040STE, 4 MB, SM124; TOS 1.62 German and a switchable EmuTOS 1.4 ROM | pattern choice, speed verdict, start from AUTO and floppy |
+| 1040ST, TOS 1.04 | test floppy (`testdisk/`) starts and works |
 | Mega STE | a disk image, control panels |
 
-Not tried on real hardware: our ROM images, the English versions, an ordinary ST.
+Not tried on real hardware: our ROM images, the English versions.
+
+## Known faults that are not ours
+
+- **Kandinsky, `BILDER\747.GEM`: fills stick out of the curved outlines**, e.g. at the belly of the plane. The same in TOS 1.04 and in
+  unmodified EmuTOS 1.4, so not a fault of either. The file has Bezier flags for the fills. Kandinsky draws the outlines itself (110
+  points), but calls a plain `v_fillarea` with the 25 raw points, control points included. It looks for the `NVDI` cookie, so with NVDI it
+  probably fills curves (the user's idea; not tested, we have no NVDI here).
+- **EmuTOS 1.4 in mono: outlines missing in the same picture.** TOS 1.04 draws them. `vq_color(1, requested)` returns white (1000) instead of
+  black (0), so Kandinsky takes pen 0 for black lines. Cause: `init_colors()` passes `REQ_COL[i]` to `set_color()`, and
+  `adjust_mono_values()` overwrites it. With a local copy of the three values in `set_color()`, the answers and the
+  outlines are as in TOS 1.04. Grey mode was not affected. Fixed in our patch, so our mode 1 is right;
+  report for the EmuTOS team: `emutos/upstream/mono-vq_color/`, sent as https://github.com/emutos/emutos/issues/86.
+- The short dashes in the picture are Kandinsky's Bezier tangents (View menu), not a fault.
+- To open it: `^23 :747.GEM 28 @3 ^24 :747.GEM 28 @6 ar38 au10 D,d7` after the start of Kandinsky; the first dialog only asks for a template.
 
 ## Programs
 

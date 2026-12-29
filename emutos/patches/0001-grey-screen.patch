@@ -1435,7 +1435,7 @@ index 0000000..82fe4ce
 +
 +#endif /* GREYSCR_H */
 diff --git a/vdi/vdi_col.c b/vdi/vdi_col.c
-index 222b6e7..086ea99 100644
+index 222b6e7..7ced772 100644
 --- a/vdi/vdi_col.c
 +++ b/vdi/vdi_col.c
 @@ -12,6 +12,7 @@
@@ -1446,7 +1446,26 @@ index 222b6e7..086ea99 100644
  #include "xbiosbind.h"
  #include "lineavars.h"
  
-@@ -732,6 +733,17 @@ void init_colors(void)
+@@ -556,6 +557,18 @@ static void set_color(WORD colnum, WORD *rgb)
+ 
+     if (v_planes == 1)  /* special handling for monochrome screens */
+     {
++#if CONF_WITH_GREY_SCREEN
++        /*
++         * init_colors() passes REQ_COL[]: adjust a copy, or vq_color() says
++         * that pen 1 was requested as white
++         */
++        WORD mono[3];
++
++        mono[0] = r;
++        mono[1] = g;
++        mono[2] = b;
++        rgb = mono;
++#endif
+         hwreg = adjust_mono_values(hwreg,rgb);  /* may update rgb[] */
+         if (hwreg < 0)                          /* 'do nothing' */
+             return;
+@@ -732,6 +745,17 @@ void init_colors(void)
          /* Nothing */
      }
  

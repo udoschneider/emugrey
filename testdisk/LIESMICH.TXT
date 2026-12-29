@@ -1,0 +1,66 @@
+EmuGrey: Muster im Vergleich
+============================
+
+EmuGrey zeigt vier Graustufen auf dem Monochrom-Monitor SM124, indem es
+Pixel flimmern lässt. Dafür gibt es fünf Muster, A bis E. Welches sieht für
+dich am besten aus?
+
+WARNUNG: Die Pixel flimmern etwa 24-mal in der Sekunde. Bitte nicht
+mitmachen, wenn du empfindlich auf flackerndes Licht reagierst.
+
+Nötig sind ein ST, STE oder Mega STE mit Monochrom-Monitor und mindestens
+1 MB. Ein Emulator hilft hier nicht: Nur ein echter Monitor zeigt das
+Flimmern, wie es ist. Der Start von dieser Diskette ändert nichts am Rechner.
+
+START OHNE FESTPLATTE
+  Diskette in Laufwerk A lassen und Reset drücken. EmuGrey startet von
+  selbst. Im Startbild keine Taste drücken.
+
+START MIT FESTPLATTE
+  Im Startbild von EmuGrey die TASTE A DRÜCKEN. Sonst macht EmuTOS mit C:
+  weiter, und EmuGrey fehlt im Menü "Desk". C: ist trotzdem benutzbar.
+  Startet die Festplatte zuerst und das Startbild von EmuGrey erscheint gar
+  nicht: Laufwerk A öffnen und EMUTOS.PRG im Ordner AUTO starten. Dann A
+  drücken.
+
+ODER AUF C: KOPIEREN
+  EMUGREY.ACC in das Hauptverzeichnis von C: kopieren. Dann ist die Taste A
+  nicht nötig.
+  Soll es auch ohne Diskette starten, EMUTOS.PRG in den Ordner AUTO von C:
+  kopieren. Es muss dort die ERSTE Datei sein: die anderen herausnehmen,
+  EMUTOS.PRG kopieren, die anderen zurückkopieren. EmuTOS benutzt dann seinen
+  eigenen Festplattentreiber, nicht deinen. Zum Entfernen beide Dateien
+  löschen.
+
+VERGLEICHEN
+  1. GREYVIEW.PRG starten. Links: vier Graustufen. Rechts: dasselbe Bild
+     nur in Schwarz und Weiß.
+  2. Im ersten Menü EmuGrey wählen und A bis E anklicken.
+  3. Dann dasselbe in deinen eigenen Programmen, mit deinen Bildern. Das
+     ist am wichtigsten. Verdeckt ein Fenster EmuGrey, im Menü noch einmal
+     wählen.
+  Der am Anfang markierte Knopf ist keine Empfehlung.
+
+SIEHT ETWAS FALSCH AUS?
+  Bitte finde heraus, woran es liegt. Sieh dir dasselbe Bild noch einmal an:
+  1. In Schwarzweiß: neu starten und im Startbild von EmuGrey die 1 drücken
+     (mit Festplatte: 1, dann A).
+  2. In deinem normalen System, ohne diese Diskette.
+  Nur in Grau falsch: ein Fehler von EmuGrey. Auch bei 1 falsch, aber nicht
+  bei 2: ein Fehler von EmuTOS. Überall falsch: das Programm selbst.
+
+BITTE SAG UNS
+  1. Rechner, TOS-Version und Monitor. SM124, eine andere Röhre oder ein
+     Flachbildschirm mit Wandler (welcher)?
+  2. Welches Muster, A bis E, würdest du jeden Tag benutzen?
+  3. Ist eines für dich unbrauchbar? Warum?
+  4. Welche eigenen Programme hast du probiert? Falls etwas falsch aussah:
+     was, und in welchem der drei Fälle oben?
+  5. Sonst noch etwas: Licht im Raum, Tempo, deine Meinung.
+
+  Antworten an: https://github.com/udoschneider/emugrey/issues
+
+Freie Software: GNU GPL, Version 2 oder neuer, siehe LICENSE.TXT. Ohne
+Gewähr. Enthält EmuTOS 1.4, verändert; inoffiziell, Probleme also bitte nicht
+an das EmuTOS-Team melden. Quelltext:
+https://github.com/udoschneider/emugrey

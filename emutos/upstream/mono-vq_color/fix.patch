@@ -1,0 +1,17 @@
+--- a/vdi/vdi_col.c
++++ b/vdi/vdi_col.c
+@@ -556,6 +556,14 @@
+ 
+     if (v_planes == 1)  /* special handling for monochrome screens */
+     {
++        WORD mono[3];
++
++        /* init_colors() passes REQ_COL[], which must not be changed */
++        mono[0] = r;
++        mono[1] = g;
++        mono[2] = b;
++        rgb = mono;
++
+         hwreg = adjust_mono_values(hwreg,rgb);  /* may update rgb[] */
+         if (hwreg < 0)                          /* 'do nothing' */
+             return;

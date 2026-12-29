@@ -181,6 +181,9 @@ It works, and it starts on a real 1040STE with TOS 1.62, from floppy. Still miss
 | Folder | Content |
 | --- | --- |
 | [emutos/](emutos/) | The patch for EmuTOS 1.4, the build scripts and the picture test |
+| [emutos/upstream/](emutos/upstream/) | Faults found in EmuTOS itself, with reports for its authors |
+| [accessory/](accessory/) | `EMUGREY.ACC`: switch the pattern while programs run |
+| [testdisk/](testdisk/) | A floppy for comparing five patterns on a real SM124, with instructions |
 | [poc/grey4/](poc/grey4/) | First test: which patterns look good on a real SM124? |
 | [poc/scroll4/](poc/scroll4/) | Second test: how fast can four greys scroll? |
 | [poc/speed/](poc/speed/) | GREYSPD, the speed test |

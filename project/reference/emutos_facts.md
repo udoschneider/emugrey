@@ -13,7 +13,7 @@ Commands to build are in `emutos/README.md`.
 ## Room in the 256 KB ROM
 
 - With the grey mode the German ROM is 840 bytes too big. `CONF_WITH_NOVA=0` (Nova graphics cards) saves about 2.7 KB.
-- Free after that: 1,660 bytes in German, 2,744 in US and UK (244 went to the `EGry` cookie). More features may need another cut.
+- Free after that: 1,636 bytes in German, 2,720 in US and UK (244 went to the `EGry` cookie, 24 to a `vq_color` fix). More features may need another cut.
 - Leaving out BIOS extensions saves only 44 bytes.
 - `ALWAYS_SHOW_INITINFO=1` shows the start screen after a reset too. The program version does so by default.
 
@@ -25,6 +25,8 @@ Commands to build are in `emutos/README.md`.
 - It brings its own hard disk driver. An image without a driver therefore works from an EmuTOS ROM, not from Atari's TOS.
 - When EmuTOS is in ROM and in AUTO, the start screen appears twice.
 - To install HDDRIVER, EmuTOS must be out of the way: `PARK_EMUTOS=1` in `poc/hdimage/build.sh`.
+- With a hard disk connected it goes on from C:, also when it was itself started from floppy: accessories and the desktop file
+  of the floppy are ignored. Pressing A on the start screen prevents that; C: stays usable.
 - Less memory than from ROM: about 640 KB instead of 948 KB free on 1 MB (unchanged 1.4, before the grey screens).
 
 ## Clock
