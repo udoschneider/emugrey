@@ -166,6 +166,10 @@ and English on the web.
 User: "the 0.2 disk works on the ST/TOS 1.04." Not stated: which language, and whether a hard disk was connected. 0.2 has not been
 reported from the 1040STE; the earlier build ran there.
 
+## 2026-12-29: Posts in English and German
+
+The user now also wants a German post. All texts are in `testdisk/posts/`, each as Markdown and BBCode. Not posted yet.
+
 ## Acceptance criteria
 
 - [ ] **Boots:** the floppy image starts in Hatari on an ST and an STE and on the user's 1040STE, to a grey desktop with the accessory.
