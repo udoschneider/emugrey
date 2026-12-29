@@ -114,8 +114,7 @@ Look at the same picture in three systems. That shows where the fault comes from
 
 ## What has been tested
 
-- **Real machines:** started from floppy on a 1040STE (TOS 1.62) and a 1040ST (TOS 1.04), with an earlier build of
-  the German disk. The disks of release 0.2 have only run in Hatari so far.
+- **Real machines:** the disk of release 0.2 on a 1040ST (TOS 1.04), an earlier build also on a 1040STE (TOS 1.62).
 - **Hatari:** ST with 1 MB and STE; all five patterns compared with the expected picture, pixel by pixel; with a hard disk, with and
   without A; `EMUTOS.PRG` started by hand. An unmodified EmuTOS stood in for Atari's TOS.
 - **Not tested:** a real hard disk that starts first with its own driver.

@@ -156,6 +156,16 @@ Reported by the user: https://github.com/emutos/emutos/issues/86
   name the user's favourites, so as not to influence anyone. The user posts it.
 - Still open: this build on a real machine; the German web page; how many answers are enough.
 
+## 2026-12-29: No German web page
+
+Decided by the user: `LIESMICH.TXT` on the disk is enough for German. So the criterion "Instructions" is met by both languages on the disk
+and English on the web.
+
+## 2026-12-29: Release 0.2 on a real machine
+
+User: "the 0.2 disk works on the ST/TOS 1.04." Not stated: which language, and whether a hard disk was connected. 0.2 has not been
+reported from the 1040STE; the earlier build ran there.
+
 ## Acceptance criteria
 
 - [ ] **Boots:** the floppy image starts in Hatari on an ST and an STE and on the user's 1040STE, to a grey desktop with the accessory.
