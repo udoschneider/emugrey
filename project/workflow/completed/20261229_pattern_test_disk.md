@@ -11,6 +11,7 @@ depends_on: [switch_pattern_at_runtime, pattern_accessory]
 | Thought | 2026-12-29 |
 | Backlog | 2026-12-29 |
 | Active  | 2026-12-29 |
+| Completed | 2026-12-29 |
 
 ## 2026-12-29: Initial thought and sparring
 
@@ -170,15 +171,28 @@ reported from the 1040STE; the earlier build ran there.
 
 The user now also wants a German post. All texts are in `testdisk/posts/`, each as Markdown and BBCode. Not posted yet.
 
+## 2026-12-29: Completed
+
+- **Boots:** Hatari, ST with 1 MB and STE, and with the user on a 1040STE (earlier build) and a 1040ST with TOS 1.04 (release 0.2).
+- **Pictures:** all five patterns in the viewer on the German disk of release 0.2: 0 wrong pixels each. UK and US checked with A.
+- **Free to pass on:** only EmuTOS and our own files, with the licence on the disk; the source package rebuilds all of it byte for byte.
+- **Instructions:** both languages on the disk, English on the web; the user decided that this is enough.
+- **Published:** release 0.2; answers through the issue form, replies in the forum threads are collected too.
+- Not checked: a real hard disk that starts first with its own driver; the instructions describe it and the page says so. The post is not
+  out yet.
+- Moved to `project/workflow/thoughts/20261229_evaluate_pattern_answers.md`: how many answers are enough, what they change, the marked C and the
+  order of A to E.
+- Intervention level: none.
+
 ## Acceptance criteria
 
-- [ ] **Boots:** the floppy image starts in Hatari on an ST and an STE and on the user's 1040STE, to a grey desktop with the accessory.
-- [ ] **Pictures:** the viewer shows `GREY4.IMG` and `GREY2.IMG` side by side; the frame check shows 0 wrong pixels with each of the
+- [x] **Boots:** the floppy image starts in Hatari on an ST and an STE and on the user's 1040STE, to a grey desktop with the accessory.
+- [x] **Pictures:** the viewer shows `GREY4.IMG` and `GREY2.IMG` side by side; the frame check shows 0 wrong pixels with each of the
   five patterns.
-- [ ] **Free to pass on:** everything on the disk is our own or may be distributed, with the licence and the link to the source.
-- [ ] **Instructions:** a short text on the disk and on the web says how to start, switch and answer, with the fixed questions, in
+- [x] **Free to pass on:** everything on the disk is our own or may be distributed, with the licence and the link to the source.
+- [x] **Instructions:** a short text on the disk and on the web says how to start, switch and answer, with the fixed questions, in
   English and German.
-- [ ] **Published:** the image can be downloaded, and there is one place for the answers.
+- [x] **Published:** the image can be downloaded, and there is one place for the answers.
 
 ## Out of scope
 
